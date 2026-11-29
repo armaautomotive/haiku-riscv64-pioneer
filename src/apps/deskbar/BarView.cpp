@@ -372,6 +372,10 @@ TBarView::MouseDown(BPoint where)
 void
 TBarView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
 {
+	// Keep auto-hide and auto-raise from interrupting a logo-grip drag.
+	if (fBarMenuBar != NULL && fBarMenuBar->IsVerseDragging())
+		return;
+
 	if (fDragRegion->IsDragging())
 		return fDragRegion->MouseMoved(where, transit, dragMessage);
 	else if (fResizeControl->IsResizing())

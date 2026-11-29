@@ -37,12 +37,16 @@ All rights reserved.
 #include "BarMenuBar.h"
 
 #include <algorithm>
+#include <math.h>
 
 #include <Bitmap.h>
 #include <ControlLook.h>
 #include <Debug.h>
 #include <IconUtils.h>
+#include <Message.h>
 #include <NodeInfo.h>
+#include <Screen.h>
+#include <Window.h>
 
 #include "icons.h"
 
@@ -54,11 +58,82 @@ All rights reserved.
 #include "ResourceSet.h"
 #include "StatusView.h"
 #include "TeamMenu.h"
+#include "VerseDeskbarPlacement.h"
 
 
 const float kSepItemWidth = 5.0f;
 
 const float kTeamIconBitmapHeight = 19.f;
+
+
+// A separate grip keeps the logo's normal menu interaction intact.
+class VerseDeskbarDragHandle : public BView {
+public:
+	VerseDeskbarDragHandle(TBarView* barView)
+		:
+		BView(BRect(0, 0, 0, 0), "verse deskbar grip", B_FOLLOW_NONE,
+			B_WILL_DRAW),
+		fBarView(barView),
+		fTracking(false)
+	{
+		SetViewUIColor(B_MENU_BACKGROUND_COLOR);
+	}
+
+	virtual void Draw(BRect)
+	{
+		rgb_color color = ui_color(B_MENU_BACKGROUND_COLOR);
+		SetHighColor(tint_color(color, fTracking ? B_DARKEN_4_TINT
+			: B_DARKEN_2_TINT));
+		float x = floorf(Bounds().Width() / 2);
+		for (float y = 3; y < Bounds().bottom - 2; y += 3)
+			StrokeLine(BPoint(x, y), BPoint(x, y));
+	}
+
+	virtual void MouseDown(BPoint where)
+	{
+		int32 buttons = 0;
+		BMessage* message = Window()->CurrentMessage();
+		if (message == NULL || message->FindInt32("buttons", &buttons) != B_OK
+			|| (buttons & B_PRIMARY_MOUSE_BUTTON) == 0) {
+			return;
+		}
+		fStart = ConvertToScreen(where);
+		fTracking = SetMouseEventMask(B_POINTER_EVENTS,
+			B_NO_POINTER_HISTORY | B_LOCK_WINDOW_FOCUS) == B_OK;
+		Invalidate();
+	}
+
+	bool IsDragging() const { return fTracking; }
+
+	virtual void MouseUp(BPoint where)
+	{
+		if (!fTracking)
+			return;
+		fTracking = false;
+		Invalidate();
+		BPoint screenPoint = ConvertToScreen(where);
+		BMessage* message = Window()->CurrentMessage();
+		if (message != NULL)
+			message->FindPoint("screen_where", &screenPoint);
+		if (fabsf(screenPoint.x - fStart.x) < 5
+			&& fabsf(screenPoint.y - fStart.y) < 5) {
+			return;
+		}
+		BRect screen = BScreen(Window()).Frame();
+		VerseDeskbarPlacement placement;
+		if (verse_deskbar_placement(screenPoint.x, screenPoint.y, screen.left,
+				screen.top, screen.right, screen.bottom, placement)) {
+			fBarView->ChangeState(placement.vertical, placement.left,
+				placement.top, placement.expanded ? kExpandoState : kMiniState,
+				true);
+		}
+	}
+
+private:
+	TBarView* fBarView;
+	BPoint fStart;
+	bool fTracking;
+};
 
 
 //	#pragma mark - TSeparatorItem
@@ -108,6 +183,7 @@ TBarMenuBar::TBarMenuBar(BRect frame, const char* name, TBarView* barView)
 	fBarView(barView),
 	fAppListMenuItem(NULL),
 	fSeparatorItem(NULL),
+	fVerseDragHandle(NULL),
 	fTeamIconData(NULL),
 	fTeamIconSize(0)
 {
@@ -136,11 +212,20 @@ TBarMenuBar::TBarMenuBar(BRect frame, const char* name, TBarView* barView)
 
 	fDeskbarMenuItem = new TBarMenuTitle(0.0f, 0.0f, icon, beMenu, fBarView);
 	AddItem(fDeskbarMenuItem);
+	fVerseDragHandle = new VerseDeskbarDragHandle(fBarView);
+	AddChild(fVerseDragHandle);
 }
 
 
 TBarMenuBar::~TBarMenuBar()
 {
+}
+
+
+bool
+TBarMenuBar::IsVerseDragging() const
+{
+	return fVerseDragHandle->IsDragging();
 }
 
 
@@ -165,6 +250,12 @@ TBarMenuBar::SmartResize(float width, float height)
 	}
 
 	InvalidateLayout();
+
+	// The logo is at the outside end of the menu bar in each layout.
+	float gripWidth = std::max(6.0f, gDragWidth);
+	fVerseDragHandle->ResizeTo(gripWidth, Bounds().Height());
+	fVerseDragHandle->MoveTo(fBarView->Left() ? 0
+		: Bounds().right - gripWidth, 0);
 }
 
 

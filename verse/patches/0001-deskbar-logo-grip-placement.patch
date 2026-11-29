@@ -1,0 +1,300 @@
+diff --git a/src/apps/deskbar/BarMenuBar.cpp b/src/apps/deskbar/BarMenuBar.cpp
+index 19e21c3546..9a7b297646 100644
+--- a/src/apps/deskbar/BarMenuBar.cpp
++++ b/src/apps/deskbar/BarMenuBar.cpp
+@@ -37,12 +37,16 @@ All rights reserved.
+ #include "BarMenuBar.h"
+ 
+ #include <algorithm>
++#include <math.h>
+ 
+ #include <Bitmap.h>
+ #include <ControlLook.h>
+ #include <Debug.h>
+ #include <IconUtils.h>
++#include <Message.h>
+ #include <NodeInfo.h>
++#include <Screen.h>
++#include <Window.h>
+ 
+ #include "icons.h"
+ 
+@@ -54,6 +58,7 @@ All rights reserved.
+ #include "ResourceSet.h"
+ #include "StatusView.h"
+ #include "TeamMenu.h"
++#include "VerseDeskbarPlacement.h"
+ 
+ 
+ const float kSepItemWidth = 5.0f;
+@@ -61,6 +66,76 @@ const float kSepItemWidth = 5.0f;
+ const float kTeamIconBitmapHeight = 19.f;
+ 
+ 
++// A separate grip keeps the logo's normal menu interaction intact.
++class VerseDeskbarDragHandle : public BView {
++public:
++	VerseDeskbarDragHandle(TBarView* barView)
++		:
++		BView(BRect(0, 0, 0, 0), "verse deskbar grip", B_FOLLOW_NONE,
++			B_WILL_DRAW),
++		fBarView(barView),
++		fTracking(false)
++	{
++		SetViewUIColor(B_MENU_BACKGROUND_COLOR);
++	}
++
++	virtual void Draw(BRect)
++	{
++		rgb_color color = ui_color(B_MENU_BACKGROUND_COLOR);
++		SetHighColor(tint_color(color, fTracking ? B_DARKEN_4_TINT
++			: B_DARKEN_2_TINT));
++		float x = floorf(Bounds().Width() / 2);
++		for (float y = 3; y < Bounds().bottom - 2; y += 3)
++			StrokeLine(BPoint(x, y), BPoint(x, y));
++	}
++
++	virtual void MouseDown(BPoint where)
++	{
++		int32 buttons = 0;
++		BMessage* message = Window()->CurrentMessage();
++		if (message == NULL || message->FindInt32("buttons", &buttons) != B_OK
++			|| (buttons & B_PRIMARY_MOUSE_BUTTON) == 0) {
++			return;
++		}
++		fStart = ConvertToScreen(where);
++		fTracking = SetMouseEventMask(B_POINTER_EVENTS,
++			B_NO_POINTER_HISTORY | B_LOCK_WINDOW_FOCUS) == B_OK;
++		Invalidate();
++	}
++
++	bool IsDragging() const { return fTracking; }
++
++	virtual void MouseUp(BPoint where)
++	{
++		if (!fTracking)
++			return;
++		fTracking = false;
++		Invalidate();
++		BPoint screenPoint = ConvertToScreen(where);
++		BMessage* message = Window()->CurrentMessage();
++		if (message != NULL)
++			message->FindPoint("screen_where", &screenPoint);
++		if (fabsf(screenPoint.x - fStart.x) < 5
++			&& fabsf(screenPoint.y - fStart.y) < 5) {
++			return;
++		}
++		BRect screen = BScreen(Window()).Frame();
++		VerseDeskbarPlacement placement;
++		if (verse_deskbar_placement(screenPoint.x, screenPoint.y, screen.left,
++				screen.top, screen.right, screen.bottom, placement)) {
++			fBarView->ChangeState(placement.vertical, placement.left,
++				placement.top, placement.expanded ? kExpandoState : kMiniState,
++				true);
++		}
++	}
++
++private:
++	TBarView* fBarView;
++	BPoint fStart;
++	bool fTracking;
++};
++
++
+ //	#pragma mark - TSeparatorItem
+ 
+ 
+@@ -108,6 +183,7 @@ TBarMenuBar::TBarMenuBar(BRect frame, const char* name, TBarView* barView)
+ 	fBarView(barView),
+ 	fAppListMenuItem(NULL),
+ 	fSeparatorItem(NULL),
++	fVerseDragHandle(NULL),
+ 	fTeamIconData(NULL),
+ 	fTeamIconSize(0)
+ {
+@@ -136,6 +212,8 @@ TBarMenuBar::TBarMenuBar(BRect frame, const char* name, TBarView* barView)
+ 
+ 	fDeskbarMenuItem = new TBarMenuTitle(0.0f, 0.0f, icon, beMenu, fBarView);
+ 	AddItem(fDeskbarMenuItem);
++	fVerseDragHandle = new VerseDeskbarDragHandle(fBarView);
++	AddChild(fVerseDragHandle);
+ }
+ 
+ 
+@@ -144,6 +222,13 @@ TBarMenuBar::~TBarMenuBar()
+ }
+ 
+ 
++bool
++TBarMenuBar::IsVerseDragging() const
++{
++	return fVerseDragHandle->IsDragging();
++}
++
++
+ void
+ TBarMenuBar::SmartResize(float width, float height)
+ {
+@@ -165,6 +250,12 @@ TBarMenuBar::SmartResize(float width, float height)
+ 	}
+ 
+ 	InvalidateLayout();
++
++	// The logo is at the outside end of the menu bar in each layout.
++	float gripWidth = std::max(6.0f, gDragWidth);
++	fVerseDragHandle->ResizeTo(gripWidth, Bounds().Height());
++	fVerseDragHandle->MoveTo(fBarView->Left() ? 0
++		: Bounds().right - gripWidth, 0);
+ }
+ 
+ 
+diff --git a/src/apps/deskbar/BarMenuBar.h b/src/apps/deskbar/BarMenuBar.h
+index 4346e9fa5a..030d4a911f 100644
+--- a/src/apps/deskbar/BarMenuBar.h
++++ b/src/apps/deskbar/BarMenuBar.h
+@@ -47,6 +47,7 @@ All rights reserved.
+ 
+ class TBarMenuTitle;
+ class TBarView;
++class VerseDeskbarDragHandle;
+ 
+ class TSeparatorItem : public BSeparatorItem {
+ public:
+@@ -68,6 +69,7 @@ public:
+ 			void			DrawBackground(BRect);
+ 			void			SmartResize(float width = -1.0f,
+ 								float height = -1.0f);
++			bool			IsVerseDragging() const;
+ 
+ 			bool			AddTeamMenu();
+ 			bool			RemoveTeamMenu();
+@@ -86,6 +88,7 @@ private:
+ 			TBarMenuTitle*	fDeskbarMenuItem;
+ 			TBarMenuTitle*	fAppListMenuItem;
+ 			TSeparatorItem*	fSeparatorItem;
++			VerseDeskbarDragHandle* fVerseDragHandle;
+ 
+ 	const	uint8*			fTeamIconData;
+ 			size_t			fTeamIconSize;
+diff --git a/src/apps/deskbar/BarView.cpp b/src/apps/deskbar/BarView.cpp
+index 27d61eed6d..214d08e3c0 100644
+--- a/src/apps/deskbar/BarView.cpp
++++ b/src/apps/deskbar/BarView.cpp
+@@ -372,6 +372,10 @@ TBarView::MouseDown(BPoint where)
+ void
+ TBarView::MouseMoved(BPoint where, uint32 transit, const BMessage* dragMessage)
+ {
++	// Keep auto-hide and auto-raise from interrupting a logo-grip drag.
++	if (fBarMenuBar != NULL && fBarMenuBar->IsVerseDragging())
++		return;
++
+ 	if (fDragRegion->IsDragging())
+ 		return fDragRegion->MouseMoved(where, transit, dragMessage);
+ 	else if (fResizeControl->IsResizing())
+diff --git a/src/apps/deskbar/VerseDeskbarPlacement.h b/src/apps/deskbar/VerseDeskbarPlacement.h
+new file mode 100644
+index 0000000000..12b273f873
+--- /dev/null
++++ b/src/apps/deskbar/VerseDeskbarPlacement.h
+@@ -0,0 +1,52 @@
++/* Verse OS Deskbar drop target calculation. */
++#ifndef VERSE_DESKBAR_PLACEMENT_H
++#define VERSE_DESKBAR_PLACEMENT_H
++
++
++struct VerseDeskbarPlacement {
++	bool vertical;
++	bool left;
++	bool top;
++	bool expanded;
++};
++
++
++// Coordinates are in screen space. Only drops near a screen edge are accepted.
++static inline bool
++verse_deskbar_placement(float x, float y, float left, float top, float right,
++	float bottom, VerseDeskbarPlacement& placement)
++{
++	float width = right - left;
++	float height = bottom - top;
++	if (width <= 0 || height <= 0 || x < left || x > right || y < top
++		|| y > bottom) {
++		return false;
++	}
++
++	float edgeSize = (width < height ? width : height) * 0.08f;
++	if (edgeSize < 24)
++		edgeSize = 24;
++	float dx = x - left < right - x ? x - left : right - x;
++	float dy = y - top < bottom - y ? y - top : bottom - y;
++	if (dx > edgeSize && dy > edgeSize)
++		return false;
++
++	placement.left = x - left <= right - x;
++	placement.top = y - top <= bottom - y;
++	placement.vertical = dx < dy;
++	if (placement.vertical) {
++		placement.expanded = y > top + height / 4
++			&& y < bottom - height / 4;
++		if (placement.expanded)
++			placement.top = true;
++	} else {
++		placement.expanded = x > left + width / 4
++			&& x < right - width / 4;
++		if (placement.expanded)
++			placement.left = true;
++	}
++	return true;
++}
++
++
++#endif // VERSE_DESKBAR_PLACEMENT_H
+diff --git a/src/tests/apps/deskbar/VerseDeskbarPlacementTest.cpp b/src/tests/apps/deskbar/VerseDeskbarPlacementTest.cpp
+new file mode 100644
+index 0000000000..9f1bde6420
+--- /dev/null
++++ b/src/tests/apps/deskbar/VerseDeskbarPlacementTest.cpp
+@@ -0,0 +1,43 @@
++#include "../../../apps/deskbar/VerseDeskbarPlacement.h"
++
++#include <assert.h>
++
++
++static void
++Check(float x, float y, bool vertical, bool left, bool top, bool expanded)
++{
++	VerseDeskbarPlacement placement;
++	// A non-zero screen origin checks that targets are in screen coordinates.
++	assert(verse_deskbar_placement(x + 100, y + 50, 100, 50, 1100, 850,
++		placement));
++	assert(placement.vertical == vertical);
++	assert(placement.left == left);
++	assert(placement.top == top);
++	assert(placement.expanded == expanded);
++}
++
++
++int
++main()
++{
++	Check(0, 50, true, true, true, false);
++	Check(1000, 50, true, false, true, false);
++	Check(0, 750, true, true, false, false);
++	Check(1000, 750, true, false, false, false);
++	Check(50, 0, false, true, true, false);
++	Check(950, 0, false, false, true, false);
++	Check(50, 800, false, true, false, false);
++	Check(950, 800, false, false, false, false);
++	Check(0, 400, true, true, true, true);
++	Check(1000, 400, true, false, true, true);
++	Check(500, 0, false, true, true, true);
++	Check(500, 800, false, true, false, true);
++	Check(0, 0, false, true, true, false);
++
++	VerseDeskbarPlacement placement;
++	assert(!verse_deskbar_placement(600, 450, 100, 50, 1100, 850,
++		placement));
++	assert(!verse_deskbar_placement(99, 50, 100, 50, 1100, 850,
++		placement));
++	assert(!verse_deskbar_placement(0, 0, 0, 0, 0, 800, placement));
++}

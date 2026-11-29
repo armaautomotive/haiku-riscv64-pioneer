@@ -47,6 +47,7 @@ All rights reserved.
 
 class TBarMenuTitle;
 class TBarView;
+class VerseDeskbarDragHandle;
 
 class TSeparatorItem : public BSeparatorItem {
 public:
@@ -68,6 +69,7 @@ public:
 			void			DrawBackground(BRect);
 			void			SmartResize(float width = -1.0f,
 								float height = -1.0f);
+			bool			IsVerseDragging() const;
 
 			bool			AddTeamMenu();
 			bool			RemoveTeamMenu();
@@ -86,6 +88,7 @@ private:
 			TBarMenuTitle*	fDeskbarMenuItem;
 			TBarMenuTitle*	fAppListMenuItem;
 			TSeparatorItem*	fSeparatorItem;
+			VerseDeskbarDragHandle* fVerseDragHandle;
 
 	const	uint8*			fTeamIconData;
 			size_t			fTeamIconSize;
