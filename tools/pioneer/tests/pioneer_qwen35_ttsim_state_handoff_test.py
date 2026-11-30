@@ -137,6 +137,8 @@ def main():
     paired_kv_words[10] = checksum
     paired_kv_next = resident_next_decode_command(struct.pack('<32I', *paired_kv_words), 261)
     assert struct.unpack('<32I', paired_kv_next)[2:10] == (2, 23, 429, 428, 1000000, 0, 261, 1)
+    second_warm_next = resident_next_decode_command(paired_kv_next, 1850)
+    assert struct.unpack('<32I', second_warm_next)[2:10] == (3, 24, 857, 428, 1000000, 0, 1850, 2)
     rejected(resident_next_decode_command, decode, -1)
     rejected(resident_next_decode_command, decode, 248320)
     rejected(resident_next_decode_command, decode[:-1], 261)

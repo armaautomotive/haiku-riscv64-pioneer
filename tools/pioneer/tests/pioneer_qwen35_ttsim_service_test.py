@@ -346,7 +346,7 @@ def validate_resident_prompt_commands(first, second):
 
 
 def resident_next_decode_command(initial, token):
-    """Create one fresh position-one decode ticket after an audited result."""
+    """Create the next fresh decode ticket after an audited resident result."""
     if len(initial) != 128 or not 0 <= token < 248320:
         raise ValueError('invalid decode handoff input')
     words = list(struct.unpack('<32I', initial))
@@ -356,14 +356,14 @@ def resident_next_decode_command(initial, token):
     for word in words[:10]:
         checksum = ((checksum ^ word) * 16777619) & 0xffffffff
     if (words[:2] != [0x31444335, 1] or not trigger or not epoch or not first
-            or count not in (428, 436, 500, 524, 532) or words[9] != 0 or any(words[11:16])
+            or count not in (428, 436, 500, 524, 532) or words[9] >= 248320 or any(words[11:16])
             or words[10] != checksum or not words[6] or words[8] >= 248320
             or words[16:] != [epoch, (~epoch) & 0xffffffff, marker, (~marker) & 0xffffffff] * 4
             or trigger >= 0x0fffffff or epoch == 0xffffffff
             or first + 2 * count - 1 > 0x0fffffff):
-        raise ValueError('invalid or exhausted initial decode ticket')
+        raise ValueError('invalid or exhausted resident decode ticket')
     words[2:5] = [trigger + 1, epoch + 1, first + count]
-    words[8:10] = [token, 1]
+    words[8:10] = [token, words[9] + 1]
     checksum = 2166136261
     for word in words[:10]:
         checksum = ((checksum ^ word) * 16777619) & 0xffffffff
