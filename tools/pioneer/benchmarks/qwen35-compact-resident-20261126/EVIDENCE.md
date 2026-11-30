@@ -502,23 +502,17 @@ rejected it because its length guard only knew the older 436-step schedule.
 The guard now computes the supported step count from the graph markers, and
 the focused rejection/count test passes.
 
-The first full numerical simulation of this combined graph is active in
-session 31294. At poll 11,750 it had captured layers 0–30. Each 2,560-element
-F32 boundary through layer 30 is byte-identical to the earlier full simulator
-capture. Latest layer hashes:
-
-- Layer 28: `86efde314c9f51c338a0d34c60a59baa1deffa82a7d2d6a1e991f666e89508a7`
-- Layer 29: `dfb02cc846eebe3b6830bc4052fffbb368a67534a5bbb7bd38edd6f37edf474e`
-- Layer 30: `06574701d208aba4917c996e0b6dd6d602d36bf677175f321b59a020c7a7120e`
-
-A host process snapshot showed the simulator consuming 100% CPU while its
-graph progress word remained at `0x51350d53` after layer 30. A two-second
-sample repeatedly entered the RV32 load/ALU/branch handlers inside
-`libttsim_clock` and also captured Tensix MVMUL decode frames. The process is
-actively emulating instructions, not idle; this is not P100A execution or a
-model throughput measurement. Profile:
-`/private/tmp/q35-ttsim-layer31-profile-20261126.txt`, SHA-256
-`9a36dbd939729eae2fcc9828c1c27451b47eb9ecd5320d74d9e392fa281f8704`.
+The full combined graph completed its 428-step decode simulation and captured
+all 32 hidden-state boundaries. A read-only audit found every 10,240-byte F32
+layer tensor byte-identical to both the prior baseline capture and the
+separate fused RMS/save reference. The final layer hash is
+`cd98788adf4debf5984949e0bad9186caa090f02b518e7600b07d31bfcc3b272`. The
+runner reached the final capture after its 120-worker candidate and token
+audit; the expected token is 261. The simulator stdout/session handle was not
+retained, so the saved execution marker and layer artifacts are the current
+completion evidence. The run is simulator-only and represents one decode.
+The all-layer hashes and artifact identities are in
+`full-combined-simulator-audit-20261126.json`.
 
 A provisional same-input CPU audit used the pinned model SHA-256
 `00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4` and
@@ -552,16 +546,15 @@ snapshots byte for byte. Machine-readable result:
 A targeted same-input CPU continuation from the candidate's exact layer-30
 activation (SHA-256
 `06574701d208aba4917c996e0b6dd6d602d36bf677175f321b59a020c7a7120e`)
-matched the earlier layer-31 simulator reference within the existing
-tolerance, maximum absolute error `1.90734863e-05`, and selected token 261.
-The live simulator has not yet captured layer 31; this validates the CPU
-continuation from the candidate activation, not the simulator's final stage.
+matched the simulator's captured layer 31 within the existing tolerance,
+maximum absolute error `1.90734863e-05`, and selected token 261.
 Machine-readable result: `provisional-layer31-cpu-audit-20261126.json`.
 
-No second position or full-model final output has been verified. This remains
-simulator evidence, not physical P100A execution. No model load time, prompt
-time, decode rate, warm-run result, or clean physical unload has been
-established.
+This establishes one completed simulator decode and a same-input CPU check
+for its final transition. The layer 8→9 and 17→18 checks above still fail, so
+this is not a full-model CPU correctness pass. No second position, physical
+P100A execution, model-load time, prompt time, decode rate, two-warm-run
+result or clean physical unload has been established.
 
 A fresh strict SSH attempt with the pinned Haiku key and host key returned
 `No route to host`; a separate attempt with the Linux profile timed out.

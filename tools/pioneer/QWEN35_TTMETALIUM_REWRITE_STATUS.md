@@ -1,26 +1,19 @@
-# Latest offline checks, 2026-11-26
+# Latest offline checks, 2026-11-29
 
 ## Current checkpoint
 
-The pinned 4B model is also available in the workspace and its full SHA-256
-matches the saved model identity. Using it, I generated the combined 32-layer
-fixture for the paired K/V, paired FFN, fused RMS/save image: 425 prompt steps
-or 428 decode steps, with 2,740,473,856 staged weight bytes. The simulator
-runner's length guard recognizes this stream and its focused marker/count
-test passes. The full decode simulation is active at poll 11,750. Boundaries
-for layers 0–30 match the earlier simulator capture byte for byte, including
-dense-attention layers 3, 7, 11, and 15. The latest hashes are layer 26
-`1fc0b0d3c61baa88a805450a08fb19c7500dc739ef8d22c7649dfb01b3d236a7`,
-28 `86efde314c9f51c338a0d34c60a59baa1deffa82a7d2d6a1e991f666e89508a7`,
-29 `dfb02cc846eebe3b6830bc4052fffbb368a67534a5bbb7bd38edd6f37edf474e`, and
-30 `06574701d208aba4917c996e0b6dd6d602d36bf677175f321b59a020c7a7120e`.
-The simulator process is still active at 100% host CPU, with the graph
-progress word unchanged at `0x51350d53` after layer 30. A two-second host
-sample repeatedly entered the RV32 load/ALU/branch handlers inside
-`libttsim_clock` and also captured Tensix MVMUL decode frames. This is active
-instruction emulation, not an idle process or board execution. Profile:
-`/private/tmp/q35-ttsim-layer31-profile-20261126.txt` (SHA-256
-`9a36dbd939729eae2fcc9828c1c27451b47eb9ecd5320d74d9e392fa281f8704`).
+The pinned 4B model SHA-256 matches the saved model identity. Its combined
+paired K/V, paired FFN, fused RMS/save and flash-hybrid graph ran to the final
+layer in the exploratory simulator. The 428-step decode captured all 32
+layer boundaries; each is byte-identical to both the earlier full simulator
+capture and the fused RMS/save reference. Layer 31 SHA-256 is
+`cd98788adf4debf5984949e0bad9186caa090f02b518e7600b07d31bfcc3b272`. The
+completed run used one simulated fleet and the reference token was 261. This
+is one simulator decode, not two warm runs or P100A execution. A separate
+same-input CPU audit still fails layer 8→9 and 17→18, so byte-for-byte graph
+equivalence does not establish full-model numerical correctness. Full
+artifact hashes and all 32 layer hashes are in
+`benchmarks/qwen35-compact-resident-20261126/full-combined-simulator-audit-20261126.json`.
 
 A provisional same-input CPU audit used the pinned model and authenticated
 oracle. Initial layer 0 and 14 of 15 transitions through layer 15 passed; the
@@ -30,10 +23,11 @@ absolute error `2.74516642e-05`). All 15 CPU continuation runs selected token
 17→18 failure: 2,469/2,560 values differ, maximum absolute error
 `0.00355863571`; CPU token remains 261. A targeted layer 24→25 CPU replay
 passed with maximum absolute error `1.90734863e-06`, also selecting token
-261. A CPU continuation from the candidate layer-30 activation also passed
-the final-layer reference with maximum absolute error `1.90734863e-05` and
-selected token 261; the simulator has not yet captured layer 31. The layer 9
-and 18 mismatches remain numerical audit failures, not full-model passes.
+261. A CPU continuation from the candidate layer-30 activation passed the
+final-layer reference with maximum absolute error `1.90734863e-05` and
+selected token 261. The completed simulator later captured layer 31 with the
+same reference hash. The layer 9 and 18 mismatches remain numerical audit
+failures, not full-model passes.
 Reports are
 `benchmarks/qwen35-compact-resident-20261126/provisional-same-input-audit-20261126.json`,
 `benchmarks/qwen35-compact-resident-20261126/provisional-layer18-audit-20261126.json`,
@@ -42,19 +36,19 @@ and `benchmarks/qwen35-compact-resident-20261126/provisional-layer31-cpu-audit-2
 See the benchmark evidence for the existing quantization-threshold
 investigation.
 
-A fresh strict Haiku SSH preflight returned `No route to host`; the separate
-strict Linux profile timed out. No current process, lock, or stable-driver
-state could be read, and no card access was attempted. Retry the matching
-read-only preflight once the Pioneer is reachable, before any device access.
+The last strict Haiku SSH preflight on Nov 26 returned `No route to host`;
+the separate strict Linux profile timed out. On Nov 29, the user asked for a
+power-down and then said they had it; no SSH or relay action was performed by
+the assistant afterward. Current Pioneer power, process, lock, and stable-driver
+state are unknown. Recheck the matching read-only preflight before any card
+access.
 
-The Tenstorrent-style dense K/V rewrite passes a four-layer, 120-simulated-
-worker graph run: all 2,560 final values match the previously CPU-validated
-four-layer reference bit-for-bit. The paired graph is still a non-loadable
-simulator candidate; no full 32-layer output, two valid warm runs, hardware
-rate, or clean physical unload has been established. A separate full paired-
-FFN diagnostic selected token 261, then failed its final-hidden-vector
-comparison at row 0 (`-2.2534914` versus `-2.3027868`); this is not a valid
-warm run. Its log is
+The combined paired K/V, paired FFN, fused RMS/save and flash-hybrid graph
+completed one 32-layer simulator decode. All captured layers match prior
+simulator references byte-for-byte, but the independent same-input CPU audit
+still fails at layers 9 and 18. No two-warm-run result, physical rate, or clean
+physical unload is established. A separate paired-FFN-only diagnostic also
+failed its final-hidden comparison; its log is
 `/private/tmp/q35-ffn-pair-two-decodes-sim-20261126.log`.
 
 A fresh strict Haiku SSH preflight timed out before connecting. The last
