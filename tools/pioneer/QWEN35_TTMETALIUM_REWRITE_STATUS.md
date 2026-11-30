@@ -24,6 +24,16 @@ template/record hashes. This establishes destination geometry only; no state
 was captured and the layer 8→9 and 17→18 numerical audit failures remain.
 See `benchmarks/qwen35-compact-resident-20261126/paired-combined-state-layout-20261129.json`.
 
+A second execution of that exact 428-step fixture completed its terminal
+120-worker audit, selected token 261, and matched the saved final hidden
+activation exactly. After the audit it captured and validated all 56
+position-zero state groups (24 history, 24 delta, 8 dense KV), 52,723,712
+bytes total, with finite values and exact sizes. State-file hashes and the
+run summary are in
+`benchmarks/qwen35-compact-resident-20261126/paired-combined-state-capture-20261129.json`.
+This is simulator state only; warm position correctness and physical execution
+remain unverified.
+
 A provisional same-input CPU audit used the pinned model and authenticated
 oracle. Initial layer 0 and 14 of 15 transitions through layer 15 passed; the
 layer 8→9 transition repeated the existing 36/2,560-value mismatch (maximum

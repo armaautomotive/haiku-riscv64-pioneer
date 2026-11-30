@@ -584,3 +584,27 @@ The machine-readable binding is
 This proves recorded destination geometry and stream structure only. It does
 not capture recurrent/KV state, demonstrate a second decode position, resolve
 the CPU numerical mismatches, or establish physical execution or speed.
+
+## Combined graph position-zero state capture (2026-11-29)
+
+Using that validated layout, a second run of the exact 428-step fixture
+completed its terminal worker audit across all 120 workers. The final
+candidate token was `261`; all 2,560 final hidden values matched the previous
+combined simulator capture exactly (maximum absolute difference 0). The
+simulator reported 1,200,700,000 instructions over 8,596.1 simulated seconds
+(139.7 KHz). These simulator timing values are diagnostic only and are not
+P100A throughput.
+
+After the terminal audit, the runner captured 56 state files: 24 recurrent
+history groups, 24 delta groups, and 8 dense KV groups. An independent pass
+confirmed the complete expected file set, exact byte counts, and finite F32
+or F16 values for all 52,723,712 bytes. The completion marker is
+`/private/tmp/q35-combined-paired-state-capture-20261129/worker-audit-complete.marker`.
+The combined sorted-file digest is
+`ee3307985601f25ff56b2c320244c25f461f65e675b4f74840929e5f154dca15`; hashes
+for each file and all fixture/image identities are in
+`paired-combined-state-capture-20261129.json`.
+
+This is a position-zero simulator capture. It does not establish warm-position
+correctness, resolve the CPU transition failures at layers 8→9 and 17→18,
+prove physical execution, or measure decode throughput.

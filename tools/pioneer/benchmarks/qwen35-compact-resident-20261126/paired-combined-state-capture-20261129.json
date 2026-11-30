@@ -1,0 +1,265 @@
+{
+  "scope": "position-zero full 32-layer recurrent and dense-KV simulator state capture after all-worker terminal audit; simulator only",
+  "completed": true,
+  "simulator_result": {
+    "decode_steps": 428,
+    "token": 261,
+    "token_matches_reference": true,
+    "final_hidden_bytes": 10240,
+    "final_hidden_max_absolute_error_vs_prior_combined_capture": 0.0,
+    "simulated_instructions": 1200700000,
+    "simulated_time_seconds": 8596.1,
+    "execution_complete_marker": "/private/tmp/q35-combined-paired-state-capture-20261129/worker-audit-complete.marker"
+  },
+  "fixture": {
+    "directory": "/private/tmp/q35-dense-kv-pair-combined-full-fixture-out-ae776b0d90",
+    "command_sha256": "fb2521fb1c97674c7af14ac63b08af934b404cd301951a78f50c47035961f7e8",
+    "templates_sha256": "41bb5d74e31dbc4e367b28212a275cb4d530df53d1cc3316f4184fdac014438c",
+    "records_sha256": "6a903aaa5a9ef0e175c9053bab18dc5aba3993ca1190eda9a7a4cdee633e5a7c",
+    "weights_sha256": "591910f9cb91abd0392ac0efbb86c0b4c09f12e32a7bb4315b48972d23752be6"
+  },
+  "state_capture": {
+    "directory": "/private/tmp/q35-combined-paired-state-capture-20261129",
+    "files": 56,
+    "groups": {
+      "history": 24,
+      "delta": 24,
+      "kv": 8
+    },
+    "total_bytes": 52723712,
+    "all_sizes_and_finite_values_valid": true,
+    "sorted_file_digest_sha256": "ee3307985601f25ff56b2c320244c25f461f65e675b4f74840929e5f154dca15",
+    "file_sha256": {
+      "H-layer0.bin": {
+        "bytes": 98304,
+        "sha256": "6b1950c1436d58dfc8ad1fa9ced0fec982a15a263de031829d478d679eb716de"
+      },
+      "H-layer1.bin": {
+        "bytes": 98304,
+        "sha256": "de60199ab06c7db0df8678c33bb1e344331cacc33e892c8b892f9f9dc8d54fe9"
+      },
+      "H-layer2.bin": {
+        "bytes": 98304,
+        "sha256": "9f55b77d64e39fa348c893bd62727309505734d631b59588b45556094ba53e49"
+      },
+      "H-layer4.bin": {
+        "bytes": 98304,
+        "sha256": "4c605bb19876ccf50ce73ce2c4ab625cf82d61d7c682c43a255f8b50b28de977"
+      },
+      "H-layer5.bin": {
+        "bytes": 98304,
+        "sha256": "1dc6b5927cb347dfbab89478b9af442615e491b646ddc966e5356a614519a791"
+      },
+      "H-layer6.bin": {
+        "bytes": 98304,
+        "sha256": "12e2450ac28971b4164314f7cf6b5f0cce82b2d69831cfe0b68482c560a2c60c"
+      },
+      "H-layer8.bin": {
+        "bytes": 98304,
+        "sha256": "7786fac1a3e541815104df2937dd00bab86dd898260ef20ae946b39689563a22"
+      },
+      "H-layer9.bin": {
+        "bytes": 98304,
+        "sha256": "927bd8077b0f63db424bd30597671e154678a117057c1f917e71b64ac256c5aa"
+      },
+      "H-layer10.bin": {
+        "bytes": 98304,
+        "sha256": "142e25e9bdb6bc5c47c922086cee36dad568a4f4a409b3e8c9cdc66a6aa8af2a"
+      },
+      "H-layer12.bin": {
+        "bytes": 98304,
+        "sha256": "2b78dd2f2c395668d5a77d7978ed8e30341a474ca180ecfc8326832724c68da4"
+      },
+      "H-layer13.bin": {
+        "bytes": 98304,
+        "sha256": "7f77262ca02478aef53ffe087bd3bdccb0917a1a21f7ddf78cf4e77614db8907"
+      },
+      "H-layer14.bin": {
+        "bytes": 98304,
+        "sha256": "fa4a0f7711885fa8e2b0ff30dbe2b39b29a9ced59bc4cda7dc144e8f9b4d0929"
+      },
+      "H-layer16.bin": {
+        "bytes": 98304,
+        "sha256": "7ed37c6e4d7f7ed2aa78716e9d2227fee5723ed39d19cae80a04f329131fd462"
+      },
+      "H-layer17.bin": {
+        "bytes": 98304,
+        "sha256": "f050bd09a43821525fa4d2eee1f8696f66b3e39e3201dc086a55367532875e3f"
+      },
+      "H-layer18.bin": {
+        "bytes": 98304,
+        "sha256": "ea2249b38dfeff19abf2ac2eb5001979b530f82d206fcbc2392b5043165b4f66"
+      },
+      "H-layer20.bin": {
+        "bytes": 98304,
+        "sha256": "556cb0197a63fa48a71ccc6b21c85b9de89b7cc85478513a00855960299e53be"
+      },
+      "H-layer21.bin": {
+        "bytes": 98304,
+        "sha256": "f28d5cf3975581ec71d803bcede34f0103d6800e6ce22971184c429e698b89ca"
+      },
+      "H-layer22.bin": {
+        "bytes": 98304,
+        "sha256": "139369efc438b4f09b0eea9269ebbddff83f8f254da7505f01c2bd7bcd29525d"
+      },
+      "H-layer24.bin": {
+        "bytes": 98304,
+        "sha256": "f18405460c2585121ef1644f3a822a7f6d07d6486aee425f0cb70ce53c90e9a0"
+      },
+      "H-layer25.bin": {
+        "bytes": 98304,
+        "sha256": "4c56e646491883abfa255cd7b86fae4fee9656dca49a51eebb18046b32bc64d5"
+      },
+      "H-layer26.bin": {
+        "bytes": 98304,
+        "sha256": "41aa350fd97e3b0d825a75388ad17a58fe1093cb8298933f6c479438d666105b"
+      },
+      "H-layer28.bin": {
+        "bytes": 98304,
+        "sha256": "eab1591112dc5966197cb55dc28033493ee53900e7b9744d7b81d84426ad7e9e"
+      },
+      "H-layer29.bin": {
+        "bytes": 98304,
+        "sha256": "d64ee1945338560dc86f02fd273dee2acf29b2df53bd77640b95ff8751199c86"
+      },
+      "H-layer30.bin": {
+        "bytes": 98304,
+        "sha256": "bc0a433421794d93180dc334f04b4ef53843d183e9c810fdbacddc2811881a2b"
+      },
+      "D-layer0.bin": {
+        "bytes": 2097152,
+        "sha256": "8936b6aa82a4c1afec1e3024f4fa29848ff14aaaf3b8fb0051df67e4f98147c4"
+      },
+      "D-layer1.bin": {
+        "bytes": 2097152,
+        "sha256": "9f5efd167732e19785d1de73e4f9e76224ff9d3b61ef4b747fd5f71e769ca322"
+      },
+      "D-layer2.bin": {
+        "bytes": 2097152,
+        "sha256": "d494d0459ce346d0264f08c63b0af77a88e65816929e6d064e34777e20ead15f"
+      },
+      "D-layer4.bin": {
+        "bytes": 2097152,
+        "sha256": "6f108e3efd4c2698176de54522dab6d71774a3a05c3fbedc0d916d272eaf0ccf"
+      },
+      "D-layer5.bin": {
+        "bytes": 2097152,
+        "sha256": "62bd742e585ac528f4b49d3e5a449378582e40705526de7b5922cd8e3cdbfe68"
+      },
+      "D-layer6.bin": {
+        "bytes": 2097152,
+        "sha256": "9fea1b64e01e26bee076b3370d4d2a8b85733233edad981131dd8dd603a53dfa"
+      },
+      "D-layer8.bin": {
+        "bytes": 2097152,
+        "sha256": "e3dda81105689da936472c2f7aaad829a2b185e214f231a3f497d3649f0dc0ca"
+      },
+      "D-layer9.bin": {
+        "bytes": 2097152,
+        "sha256": "57963f29462a55b49e3b1723845a48f40e42740d375cea58bcca45477763b7c3"
+      },
+      "D-layer10.bin": {
+        "bytes": 2097152,
+        "sha256": "7d2af78b7291493e5bd67a19bfab70db7a9faf3de775f8d788ed49fbeb219224"
+      },
+      "D-layer12.bin": {
+        "bytes": 2097152,
+        "sha256": "8ad763f6e6d654772fd6a83ff52d9a3cb86eeb0f594aaa9f9e560358f7138028"
+      },
+      "D-layer13.bin": {
+        "bytes": 2097152,
+        "sha256": "ae5d482e76913fb91d6292fc30ee34919ae6e0df1a29a4a5ac29e4295a4c62fb"
+      },
+      "D-layer14.bin": {
+        "bytes": 2097152,
+        "sha256": "53433514c0f8181fe9c4d4557170dfe59462067531a4a7eb4db6a516e619b14f"
+      },
+      "D-layer16.bin": {
+        "bytes": 2097152,
+        "sha256": "a949a0215a3a33059a116b66252c857a95961105e89ce0e3e8077a3bbb896b93"
+      },
+      "D-layer17.bin": {
+        "bytes": 2097152,
+        "sha256": "4d220164f4e3ef10e7ba58491ce62af8017a0087f0df222cf2db9f29addff518"
+      },
+      "D-layer18.bin": {
+        "bytes": 2097152,
+        "sha256": "64ccd51fcfb4a66fbf12041a13fba94cee940ca03038da875ddf604bba27ad64"
+      },
+      "D-layer20.bin": {
+        "bytes": 2097152,
+        "sha256": "76d750681d076eba9417d4b7ab4d37ea9c7024b2041eb7d5407a68f221ec5c00"
+      },
+      "D-layer21.bin": {
+        "bytes": 2097152,
+        "sha256": "a9a0f6c5f01e21291c97641126a7746de2245f76cc1b1df1480fc15be02f7635"
+      },
+      "D-layer22.bin": {
+        "bytes": 2097152,
+        "sha256": "730ae6791a9763139cc3fc4599694ea5c0c26e28a52bf5d9177ba04a5557584e"
+      },
+      "D-layer24.bin": {
+        "bytes": 2097152,
+        "sha256": "a75fb8b113fd1a473ddafc99bdb6e6fd22b6383ef47564d4703370ea0e226460"
+      },
+      "D-layer25.bin": {
+        "bytes": 2097152,
+        "sha256": "daa8957c81da8a4f5d08c3958c1e9efc8c970d0b56d4f3efeef33b0f1419a413"
+      },
+      "D-layer26.bin": {
+        "bytes": 2097152,
+        "sha256": "99c5fa9b8ccb25fa7b43b9d2246cd405a65686ec63c118c986125ae4b10b406c"
+      },
+      "D-layer28.bin": {
+        "bytes": 2097152,
+        "sha256": "f46a4bc3c8b3f8427ceb9fdfc3e3434a6ad108b2e3c51fc600ad203928b921c2"
+      },
+      "D-layer29.bin": {
+        "bytes": 2097152,
+        "sha256": "65c8b8181d7c460d7ff2fb07d13f23f10eb7ee5c054ce1ec718e5112858f317e"
+      },
+      "D-layer30.bin": {
+        "bytes": 2097152,
+        "sha256": "5cd41dd8d3b47a539f392e14ecf1b55d23ab76c29d1aa7c83e7db34f5d0e1890"
+      },
+      "K-layer3.bin": {
+        "bytes": 4096,
+        "sha256": "c11f952c84848877d4308a99b6660cbaa6acbf32251b1ca973530639ef900263"
+      },
+      "K-layer7.bin": {
+        "bytes": 4096,
+        "sha256": "d0a9944c783001e367023b1bb4c1878e26f94a33ae069ba2ccc784b206c1e2b4"
+      },
+      "K-layer11.bin": {
+        "bytes": 4096,
+        "sha256": "bc35dfa67da4f91944e5710afb638250adbb71e98069f5f2a9051511c568c023"
+      },
+      "K-layer15.bin": {
+        "bytes": 4096,
+        "sha256": "ff1e4e30ac2282fc0fea493d634b2a89a13d0b2f5a28ce7b70f8886342bbe2ce"
+      },
+      "K-layer19.bin": {
+        "bytes": 4096,
+        "sha256": "c74fdb287c3061669b351767f3b9622656ccc6bc764734632c3f81cf288235d0"
+      },
+      "K-layer23.bin": {
+        "bytes": 4096,
+        "sha256": "75dc832557cc68f2a7bdc37e5536cffb28506d9ef3980633d7addb4d08a453d9"
+      },
+      "K-layer27.bin": {
+        "bytes": 4096,
+        "sha256": "cbe9a5a1d675374d6a4e2909acfcc967fde2ede350f577b7f5c989cc33898a1e"
+      },
+      "K-layer31.bin": {
+        "bytes": 4096,
+        "sha256": "9d10ae7e247511bb07fd09359f6dd549a5662a39b31a430d25bce64ad82d1c22"
+      }
+    }
+  },
+  "limitations": [
+    "state reflects position zero only",
+    "simulator state is not hardware state",
+    "CPU same-input transitions 8->9 and 17->18 remain outside tolerance",
+    "no two-position simulator result or physical throughput measurement"
+  ]
+}
