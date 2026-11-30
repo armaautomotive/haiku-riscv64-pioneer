@@ -34,6 +34,17 @@ run summary are in
 This is simulator state only; warm position correctness and physical execution
 remain unverified.
 
+The position-one command builder previously rejected the combined graph's
+428-step ticket even though the simulator runner accepted it. The allowlist
+now includes 428, and the focused handoff test passes for the new sequence
+(`trigger 2`, `epoch 23`, `first sequence 429`, position 1, token 261). A
+provisional CPU warm-state audit using the captured state currently fails at
+layer 0 (2,558/2,560 values differ); later layers also diverge. This flags an
+unresolved state-layout/order or CPU/device correspondence issue and is not a
+valid warm output. Its 1,850 token comparator came from an earlier simulator
+diagnostic, not the current 428-step run. See
+`benchmarks/qwen35-compact-resident-20261126/paired-warm-state-cpu-audit-20261129.json`.
+
 A provisional same-input CPU audit used the pinned model and authenticated
 oracle. Initial layer 0 and 14 of 15 transitions through layer 15 passed; the
 layer 8→9 transition repeated the existing 36/2,560-value mismatch (maximum

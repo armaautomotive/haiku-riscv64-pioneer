@@ -1,0 +1,352 @@
+{
+  "candidate_token": 1850,
+  "checks": [
+    {
+      "detail": "2558/2560 recorded final rows differ; max abs error 0.302953128, max scaled error 0.302953128 at row 317: -0.02221846953034401 versus 0.280734658241272",
+      "label": "initial layer 0",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2558/2560 recorded final rows differ; max abs error 0.467036486, max scaled error 0.15041003 at row 0: 2.638052225112915 versus 3.105088710784912",
+      "label": "layer 1 from simulator layer 0",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2558/2560 recorded final rows differ; max abs error 1.8039608, max scaled error 0.59952867 at row 261: 1.1277427673339844 versus 0.5282140970230103",
+      "label": "layer 2 from simulator layer 1",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2434/2560 recorded final rows differ; max abs error 0.00144010037, max scaled error 0.00144010037 at row 219: -0.019973024725914 versus -0.018532924354076385",
+      "label": "layer 3 from simulator layer 2",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "detail": "2559/2560 recorded final rows differ; max abs error 0.462221861, max scaled error 0.179212554 at row 261: 2.3530890941619873 versus 1.995474934577942",
+      "label": "layer 4 from simulator layer 3",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2560/2560 recorded final rows differ; max abs error 1.77344346, max scaled error 0.482725177 at row 0: 1.9003725051879883 versus 3.673815965652466",
+      "label": "layer 5 from simulator layer 4",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2559/2560 recorded final rows differ; max abs error 8.14614487, max scaled error 0.634747863 at row 51: -1.3021092414855957 versus -0.6673613786697388",
+      "label": "layer 6 from simulator layer 5",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2468/2560 recorded final rows differ; max abs error 0.0119231641, max scaled error 0.0119231641 at row 359: -0.3355827033519745 versus -0.3236595392227173",
+      "label": "layer 7 from simulator layer 6",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "detail": "2560/2560 recorded final rows differ; max abs error 0.113655567, max scaled error 0.107663868 at row 0: 0.9419963359832764 versus 1.0556519031524658",
+      "label": "layer 8 from simulator layer 7",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2558/2560 recorded final rows differ; max abs error 0.37635988, max scaled error 0.37635988 at row 0: 0.25376248359680176 versus 0.6301223635673523",
+      "label": "layer 9 from simulator layer 8",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2559/2560 recorded final rows differ; max abs error 1.23285675, max scaled error 0.248197137 at row 0: 0.8108465671539307 versus 1.0785361528396606",
+      "label": "layer 10 from simulator layer 9",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2418/2560 recorded final rows differ; max abs error 0.00119780004, max scaled error 0.00119780004 at row 1518: 0.13339783251285553 versus 0.13220003247261047",
+      "label": "layer 11 from simulator layer 10",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "detail": "2560/2560 recorded final rows differ; max abs error 0.212863266, max scaled error 0.212863266 at row 0: 0.40387195348739624 versus 0.6167352199554443",
+      "label": "layer 12 from simulator layer 11",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2557/2560 recorded final rows differ; max abs error 0.0781038105, max scaled error 0.0781038105 at row 2191: -0.24574226140975952 versus -0.32384607195854187",
+      "label": "layer 13 from simulator layer 12",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2559/2560 recorded final rows differ; max abs error 0.31593132, max scaled error 0.11019421 at row 16: -1.8994708061218262 versus -2.134702682495117",
+      "label": "layer 14 from simulator layer 13",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2513/2560 recorded final rows differ; max abs error 0.00468081236, max scaled error 0.00468081236 at row 0: 0.6294565200805664 versus 0.6247757077217102",
+      "label": "layer 15 from simulator layer 14",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "detail": "2560/2560 recorded final rows differ; max abs error 0.57913506, max scaled error 0.406180203 at row 0: 0.8466731309890747 versus 1.4258081912994385",
+      "label": "layer 16 from simulator layer 15",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2557/2560 recorded final rows differ; max abs error 0.282699227, max scaled error 0.282699227 at row 0: 0.27875006198883057 versus 0.5614492893218994",
+      "label": "layer 17 from simulator layer 16",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2560/2560 recorded final rows differ; max abs error 1.27280426, max scaled error 0.191188961 at row 136: -0.15374639630317688 versus -0.3449353575706482",
+      "label": "layer 18 from simulator layer 17",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2536/2560 recorded final rows differ; max abs error 0.00483455509, max scaled error 0.00483455509 at row 1094: 0.08841318637132645 versus 0.08357863128185272",
+      "label": "layer 19 from simulator layer 18",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "detail": "2560/2560 recorded final rows differ; max abs error 0.191968322, max scaled error 0.105929254 at row 0: 1.6202630996704102 versus 1.812231421470642",
+      "label": "layer 20 from simulator layer 19",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2560/2560 recorded final rows differ; max abs error 0.640237331, max scaled error 0.252997994 at row 298: 0.8599628210067749 versus 1.1512188911437988",
+      "label": "layer 21 from simulator layer 20",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2559/2560 recorded final rows differ; max abs error 4.36849022, max scaled error 0.329860616 at row 22: -1.613491177558899 versus -1.2132784128189087",
+      "label": "layer 22 from simulator layer 21",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2512/2560 recorded final rows differ; max abs error 0.0124073029, max scaled error 0.00300255418 at row 13: 0.05249074846506119 versus 0.04948819428682327",
+      "label": "layer 23 from simulator layer 22",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "detail": "2557/2560 recorded final rows differ; max abs error 0.180271149, max scaled error 0.0848515034 at row 60: -0.5979393720626831 versus -0.6827908754348755",
+      "label": "layer 24 from simulator layer 23",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2559/2560 recorded final rows differ; max abs error 0.0935883224, max scaled error 0.0935883224 at row 142: -0.3673035204410553 versus -0.27371519804000854",
+      "label": "layer 25 from simulator layer 24",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2559/2560 recorded final rows differ; max abs error 1.23158264, max scaled error 0.0996929407 at row 473: 0.5170174837112427 versus 0.6167104244232178",
+      "label": "layer 26 from simulator layer 25",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2536/2560 recorded final rows differ; max abs error 0.0265464783, max scaled error 0.00850215554 at row 1641: 0.32053816318511963 versus 0.3290403187274933",
+      "label": "layer 27 from simulator layer 26",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "detail": "2559/2560 recorded final rows differ; max abs error 1.57850742, max scaled error 0.467951059 at row 1105: 0.8486355543136597 versus 0.380684494972229",
+      "label": "layer 28 from simulator layer 27",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2560/2560 recorded final rows differ; max abs error 0.422751427, max scaled error 0.240515701 at row 1920: 0.18443231284618378 versus -0.05608338862657547",
+      "label": "layer 29 from simulator layer 28",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2560/2560 recorded final rows differ; max abs error 5.27298307, max scaled error 1.55265719 at row 300: -0.5721449255943298 versus 0.980512261390686",
+      "label": "layer 30 from simulator layer 29",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2554/2560 recorded final rows differ; max abs error 0.0468050241, max scaled error 0.0450699925 at row 2374: 0.045105159282684326 versus 3.516674041748047e-05",
+      "label": "layer 31 from simulator layer 30",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    }
+  ],
+  "dense_state_sha256": {
+    "11": "bc35dfa67da4f91944e5710afb638250adbb71e98069f5f2a9051511c568c023",
+    "15": "ff1e4e30ac2282fc0fea493d634b2a89a13d0b2f5a28ce7b70f8886342bbe2ce",
+    "19": "c74fdb287c3061669b351767f3b9622656ccc6bc764734632c3f81cf288235d0",
+    "23": "75dc832557cc68f2a7bdc37e5536cffb28506d9ef3980633d7addb4d08a453d9",
+    "27": "cbe9a5a1d675374d6a4e2909acfcc967fde2ede350f577b7f5c989cc33898a1e",
+    "3": "c11f952c84848877d4308a99b6660cbaa6acbf32251b1ca973530639ef900263",
+    "31": "9d10ae7e247511bb07fd09359f6dd549a5662a39b31a430d25bce64ad82d1c22",
+    "7": "d0a9944c783001e367023b1bb4c1878e26f94a33ae069ba2ccc784b206c1e2b4"
+  },
+  "first_token": 261,
+  "first_token_sha256": "29e4967913b0cd86c82ee3c187e5aec668f94518e50b1c4891488f016e161724",
+  "fixture_command_sha256": "fb2521fb1c97674c7af14ac63b08af934b404cd301951a78f50c47035961f7e8",
+  "fixture_layout_sha256": "998d69c8edce0c9e0380a42786ab0de8cf902c216bce7078c1f833f8a000a614",
+  "fixture_records_sha256": "6a903aaa5a9ef0e175c9053bab18dc5aba3993ca1190eda9a7a4cdee633e5a7c",
+  "layers": 32,
+  "oracle_executable_sha256": "4f12f13ecd9572cb49667aa3e57d8f2c7ba08c2acbe565da29b7a18765a73519",
+  "oracle_token": 261,
+  "passed": false,
+  "position": 1,
+  "recurrent_state_sha256": {
+    "0": [
+      "6b1950c1436d58dfc8ad1fa9ced0fec982a15a263de031829d478d679eb716de",
+      "8936b6aa82a4c1afec1e3024f4fa29848ff14aaaf3b8fb0051df67e4f98147c4"
+    ],
+    "1": [
+      "de60199ab06c7db0df8678c33bb1e344331cacc33e892c8b892f9f9dc8d54fe9",
+      "9f5efd167732e19785d1de73e4f9e76224ff9d3b61ef4b747fd5f71e769ca322"
+    ],
+    "10": [
+      "142e25e9bdb6bc5c47c922086cee36dad568a4f4a409b3e8c9cdc66a6aa8af2a",
+      "7d2af78b7291493e5bd67a19bfab70db7a9faf3de775f8d788ed49fbeb219224"
+    ],
+    "12": [
+      "2b78dd2f2c395668d5a77d7978ed8e30341a474ca180ecfc8326832724c68da4",
+      "8ad763f6e6d654772fd6a83ff52d9a3cb86eeb0f594aaa9f9e560358f7138028"
+    ],
+    "13": [
+      "7f77262ca02478aef53ffe087bd3bdccb0917a1a21f7ddf78cf4e77614db8907",
+      "ae5d482e76913fb91d6292fc30ee34919ae6e0df1a29a4a5ac29e4295a4c62fb"
+    ],
+    "14": [
+      "fa4a0f7711885fa8e2b0ff30dbe2b39b29a9ced59bc4cda7dc144e8f9b4d0929",
+      "53433514c0f8181fe9c4d4557170dfe59462067531a4a7eb4db6a516e619b14f"
+    ],
+    "16": [
+      "7ed37c6e4d7f7ed2aa78716e9d2227fee5723ed39d19cae80a04f329131fd462",
+      "a949a0215a3a33059a116b66252c857a95961105e89ce0e3e8077a3bbb896b93"
+    ],
+    "17": [
+      "f050bd09a43821525fa4d2eee1f8696f66b3e39e3201dc086a55367532875e3f",
+      "4d220164f4e3ef10e7ba58491ce62af8017a0087f0df222cf2db9f29addff518"
+    ],
+    "18": [
+      "ea2249b38dfeff19abf2ac2eb5001979b530f82d206fcbc2392b5043165b4f66",
+      "64ccd51fcfb4a66fbf12041a13fba94cee940ca03038da875ddf604bba27ad64"
+    ],
+    "2": [
+      "9f55b77d64e39fa348c893bd62727309505734d631b59588b45556094ba53e49",
+      "d494d0459ce346d0264f08c63b0af77a88e65816929e6d064e34777e20ead15f"
+    ],
+    "20": [
+      "556cb0197a63fa48a71ccc6b21c85b9de89b7cc85478513a00855960299e53be",
+      "76d750681d076eba9417d4b7ab4d37ea9c7024b2041eb7d5407a68f221ec5c00"
+    ],
+    "21": [
+      "f28d5cf3975581ec71d803bcede34f0103d6800e6ce22971184c429e698b89ca",
+      "a9a0f6c5f01e21291c97641126a7746de2245f76cc1b1df1480fc15be02f7635"
+    ],
+    "22": [
+      "139369efc438b4f09b0eea9269ebbddff83f8f254da7505f01c2bd7bcd29525d",
+      "730ae6791a9763139cc3fc4599694ea5c0c26e28a52bf5d9177ba04a5557584e"
+    ],
+    "24": [
+      "f18405460c2585121ef1644f3a822a7f6d07d6486aee425f0cb70ce53c90e9a0",
+      "a75fb8b113fd1a473ddafc99bdb6e6fd22b6383ef47564d4703370ea0e226460"
+    ],
+    "25": [
+      "4c56e646491883abfa255cd7b86fae4fee9656dca49a51eebb18046b32bc64d5",
+      "daa8957c81da8a4f5d08c3958c1e9efc8c970d0b56d4f3efeef33b0f1419a413"
+    ],
+    "26": [
+      "41aa350fd97e3b0d825a75388ad17a58fe1093cb8298933f6c479438d666105b",
+      "99c5fa9b8ccb25fa7b43b9d2246cd405a65686ec63c118c986125ae4b10b406c"
+    ],
+    "28": [
+      "eab1591112dc5966197cb55dc28033493ee53900e7b9744d7b81d84426ad7e9e",
+      "f46a4bc3c8b3f8427ceb9fdfc3e3434a6ad108b2e3c51fc600ad203928b921c2"
+    ],
+    "29": [
+      "d64ee1945338560dc86f02fd273dee2acf29b2df53bd77640b95ff8751199c86",
+      "65c8b8181d7c460d7ff2fb07d13f23f10eb7ee5c054ce1ec718e5112858f317e"
+    ],
+    "30": [
+      "bc0a433421794d93180dc334f04b4ef53843d183e9c810fdbacddc2811881a2b",
+      "5cd41dd8d3b47a539f392e14ecf1b55d23ab76c29d1aa7c83e7db34f5d0e1890"
+    ],
+    "4": [
+      "4c605bb19876ccf50ce73ce2c4ab625cf82d61d7c682c43a255f8b50b28de977",
+      "6f108e3efd4c2698176de54522dab6d71774a3a05c3fbedc0d916d272eaf0ccf"
+    ],
+    "5": [
+      "1dc6b5927cb347dfbab89478b9af442615e491b646ddc966e5356a614519a791",
+      "62bd742e585ac528f4b49d3e5a449378582e40705526de7b5922cd8e3cdbfe68"
+    ],
+    "6": [
+      "12e2450ac28971b4164314f7cf6b5f0cce82b2d69831cfe0b68482c560a2c60c",
+      "9fea1b64e01e26bee076b3370d4d2a8b85733233edad981131dd8dd603a53dfa"
+    ],
+    "8": [
+      "7786fac1a3e541815104df2937dd00bab86dd898260ef20ae946b39689563a22",
+      "e3dda81105689da936472c2f7aaad829a2b185e214f231a3f497d3649f0dc0ca"
+    ],
+    "9": [
+      "927bd8077b0f63db424bd30597671e154678a117057c1f917e71b64ac256c5aa",
+      "57963f29462a55b49e3b1723845a48f40e42740d375cea58bcca45477763b7c3"
+    ]
+  },
+  "reference_first_token_sha256": "29e4967913b0cd86c82ee3c187e5aec668f94518e50b1c4891488f016e161724",
+  "scope": "offline warm comparison; marked recurrent and dense layers use supplied simulator state, other layers use CPU prior state; caller must verify state provenance; no hardware or Work inference",
+  "snapshot_sha256": [
+    "2031cf9624a9f3b3295668f93319b0a3aba0f650786affb119cb85db1de1d2be",
+    "58cdf9a312ec0468dc1593a0e9a952bf24c6ac061c9d48619e4c2dae8ef7c755",
+    "33c18c995b0cae841c09b0d96baceb152fc8cb043f4628eaf6a1de2186cd1a06",
+    "23e2d5d9e1753671df264bea4a50fbd1eed1dd53d9af5ca836612f7ae952d563",
+    "267668063ac177002c2fb6c9cee3f29215a0229bdd2d9a154885195435e92309",
+    "e5b10b1c1c93fd806b8e5be9d47a21b0e5c7c2c05ae3ab5251ee6b40a41265b3",
+    "e8b0a9cba3f7e12ea9d692a57fd3360c335c883045d9d67cf001f7c70968fe4b",
+    "84647096a90db77bafe61c06c8877789afdd78d8ab1a73d79b037c98d013bd6a",
+    "7e972e2a8fd9dd23ef9961e7a4407209176ce68cd590b6ad8a73e20eb1e83e38",
+    "9884bea0a5b5222b7cd02ca2804a3c3b811733ba744010dfc1f938b5b0284513",
+    "1ba1c031d3cf81146fc9437d9d4fc1f51d447cf57e1672dab408064b4aa6e129",
+    "d4bed668be7c7e27e4d7897a51087e72a4e56d43db6a86aea4237662a4ba43ea",
+    "3071fbacfe1253ce39f868b663e9500c695886e772127d4c906d4117384bb8f2",
+    "f47033068ee55cea18435e908dcbab57c8ee104f6486bbffb40a8b3bfc485903",
+    "5e5946968b883bf3641126651e1a6294561abd97879ddf5556abbc31e0c52f12",
+    "295ced56a09274f27cf6dee83274c7f3fbcd0b27c5c00937e3ac36e71e24b3c3",
+    "7f277d20e17b23429fd00a1ee5839f3aeacfcf539dc688efaa0910caadb0455d",
+    "6e41a05fcf7bd29c7117faeb5aaef85d3fddbf0478aaa8a99d1cb1bdfc5d8f1e",
+    "64521480ee03eff062410c1a70d2c9aaf1052596c64eaa2ea02d494d4fad2d42",
+    "8326c237f037f1dabfad626ed80d8701e66888247821f1c3a50dc9909091e659",
+    "492d50e438c06a3f92281567f4b411917b490077ec33cd0196022dfc63ada1d5",
+    "d99b4b1287f534ec252e71ff161521bf6ffb72128fac48aca945f58ba82c041d",
+    "b87f1a46cdd6a95b96d195bd61f67d56d0b302588e3e4fa58ef5c4172f91d34a",
+    "2ccfff5ec31038bc2f001a479cedaec46323a2946656210742f15b137b3866d2",
+    "49a0dd31fe76e2e947271bfe159ddedf30e531f03d0a73836db9c3e677db48a8",
+    "d3896c2fe54a5515abf652835349bfc49c3f021147edc7dd2fae5089548229b1",
+    "1fc0b0d3c61baa88a805450a08fb19c7500dc739ef8d22c7649dfb01b3d236a7",
+    "3518c51e5ab820574f0d652d8df4b657ad6fe9d884286fe976a3bfdf9f120e3e",
+    "86efde314c9f51c338a0d34c60a59baa1deffa82a7d2d6a1e991f666e89508a7",
+    "dfb02cc846eebe3b6830bc4052fffbb368a67534a5bbb7bd38edd6f37edf474e",
+    "06574701d208aba4917c996e0b6dd6d602d36bf677175f321b59a020c7a7120e",
+    "cd98788adf4debf5984949e0bad9186caa090f02b518e7600b07d31bfcc3b272"
+  ],
+  "token_matches": false
+}

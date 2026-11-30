@@ -608,3 +608,16 @@ for each file and all fixture/image identities are in
 This is a position-zero simulator capture. It does not establish warm-position
 correctness, resolve the CPU transition failures at layers 8→9 and 17→18,
 prove physical execution, or measure decode throughput.
+
+## Warm-state CPU diagnostic (2026-11-29)
+
+The current 428-step position-zero capture was supplied to the rebuilt CPU
+boundary oracle for an offline position-one diagnostic. The oracle returned
+token `261`, but the simulator comparator in this invocation was the older
+provisional token `1850`; the token comparison therefore fails. All 32 layer
+checks also fail, with layer 0 already differing in 2,558 of 2,560 values
+(maximum absolute error `0.302953128`). This identifies an unresolved warm
+state interpretation or CPU/device correspondence problem. It is diagnostic
+evidence only and is not valid warm output or a Work inference pass. Full
+artifact and check details are in
+`paired-warm-state-cpu-audit-20261129.json`.

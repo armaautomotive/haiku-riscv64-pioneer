@@ -356,7 +356,7 @@ def resident_next_decode_command(initial, token):
     for word in words[:10]:
         checksum = ((checksum ^ word) * 16777619) & 0xffffffff
     if (words[:2] != [0x31444335, 1] or not trigger or not epoch or not first
-            or count not in (436, 500, 524, 532) or words[9] != 0 or any(words[11:16])
+            or count not in (428, 436, 500, 524, 532) or words[9] != 0 or any(words[11:16])
             or words[10] != checksum or not words[6] or words[8] >= 248320
             or words[16:] != [epoch, (~epoch) & 0xffffffff, marker, (~marker) & 0xffffffff] * 4
             or trigger >= 0x0fffffff or epoch == 0xffffffff

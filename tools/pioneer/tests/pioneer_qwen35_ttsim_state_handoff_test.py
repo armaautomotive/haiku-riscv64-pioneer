@@ -130,6 +130,13 @@ def main():
     fused_words[10] = checksum
     fused_next = resident_next_decode_command(struct.pack('<32I', *fused_words), 261)
     assert struct.unpack('<32I', fused_next)[2:10] == (2, 23, 437, 436, 1000000, 0, 261, 1)
+    paired_kv_words = decode_words.copy();paired_kv_words[5] = 428
+    checksum = 2166136261
+    for word in paired_kv_words[:10]:
+        checksum = ((checksum ^ word) * 16777619) & 0xffffffff
+    paired_kv_words[10] = checksum
+    paired_kv_next = resident_next_decode_command(struct.pack('<32I', *paired_kv_words), 261)
+    assert struct.unpack('<32I', paired_kv_next)[2:10] == (2, 23, 429, 428, 1000000, 0, 261, 1)
     rejected(resident_next_decode_command, decode, -1)
     rejected(resident_next_decode_command, decode, 248320)
     rejected(resident_next_decode_command, decode[:-1], 261)
