@@ -15,6 +15,15 @@ equivalence does not establish full-model numerical correctness. Full
 artifact hashes and all 32 layer hashes are in
 `benchmarks/qwen35-compact-resident-20261126/full-combined-simulator-audit-20261126.json`.
 
+The position-zero state-layout extractor now uses the same paired K/V,
+paired FFN and fused RMS/save compile flags as that combined image. Replaying
+it over all 120 worker streams from the exact 428-step fixture validates all
+record structures and extracts 392 state fragments. The resulting layout is
+byte-identical to the previous map, but is now tied to the combined fixture's
+template/record hashes. This establishes destination geometry only; no state
+was captured and the layer 8→9 and 17→18 numerical audit failures remain.
+See `benchmarks/qwen35-compact-resident-20261126/paired-combined-state-layout-20261129.json`.
+
 A provisional same-input CPU audit used the pinned model and authenticated
 oracle. Initial layer 0 and 14 of 15 transitions through layer 15 passed; the
 layer 8→9 transition repeated the existing 36/2,560-value mismatch (maximum

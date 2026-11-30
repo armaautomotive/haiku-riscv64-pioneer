@@ -560,3 +560,27 @@ A fresh strict SSH attempt with the pinned Haiku key and host key returned
 `No route to host`; a separate attempt with the Linux profile timed out.
 Process-list, exclusive-lock, and stable-driver status could not be observed.
 Neither attempt accessed the accelerator.
+
+## Combined graph state-layout extraction (2026-11-29)
+
+The state-layout extractor was compiling against the earlier 436-step graph.
+It now enables the combined image's paired FFN, fused RMS/save and dense K/V
+pair flags, selecting the matching 428-step stream contract. Rebuilt with
+`c++ -std=c++17 -O1 -g -Wall -Wextra -Werror`, it consumed all 120 template
+descriptors and worker streams from the combined fixture and emitted 392
+state fragments (24 history, 24 delta, 8 dense K/V groups). The map SHA-256
+is `75ee2a19c50a39fac9de034f103b9fe236fbbd36fbbc859c97d3871b8b6f6c83`,
+byte-identical to the earlier full-graph map.
+
+This extraction is now bound to the current fixture: command
+`fb2521fb1c97674c7af14ac63b08af934b404cd301951a78f50c47035961f7e8`,
+templates `41bb5d74e31dbc4e367b28212a275cb4d530df53d1cc3316f4184fdac014438c`,
+records `6a903aaa5a9ef0e175c9053bab18dc5aba3993ca1190eda9a7a4cdee633e5a7c`.
+The extractor source SHA-256 is
+`ae2fba94a42ebb07d210163e409d5df957b8d96d855abe77b02ed07fae39bde6`.
+The machine-readable binding is
+`paired-combined-state-layout-20261129.json`.
+
+This proves recorded destination geometry and stream structure only. It does
+not capture recurrent/KV state, demonstrate a second decode position, resolve
+the CPU numerical mismatches, or establish physical execution or speed.

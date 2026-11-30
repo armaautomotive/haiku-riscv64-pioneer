@@ -1,0 +1,39 @@
+{
+  "scope": "position-zero destination geometry extracted from the authenticated combined paired-KV/paired-FFN/fused-RMS-save/flash-hybrid fixture; no state payload capture",
+  "completed": true,
+  "graph": {
+    "decode_steps": 428,
+    "prompt_steps": 425,
+    "layers": 32,
+    "workers": 120
+  },
+  "fixture": {
+    "command_sha256": "fb2521fb1c97674c7af14ac63b08af934b404cd301951a78f50c47035961f7e8",
+    "templates_sha256": "41bb5d74e31dbc4e367b28212a275cb4d530df53d1cc3316f4184fdac014438c",
+    "records_sha256": "6a903aaa5a9ef0e175c9053bab18dc5aba3993ca1190eda9a7a4cdee633e5a7c",
+    "weights_sha256": "591910f9cb91abd0392ac0efbb86c0b4c09f12e32a7bb4315b48972d23752be6",
+    "model_sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+  },
+  "extractor": {
+    "source": "tools/pioneer/tests/pioneer_qwen35_ttsim_state_layout.cpp",
+    "source_sha256": "ae2fba94a42ebb07d210163e409d5df957b8d96d855abe77b02ed07fae39bde6",
+    "compile_command": "c++ -std=c++17 -O1 -g -Wall -Wextra -Werror"
+  },
+  "state_layout": {
+    "fragments": 392,
+    "groups": {
+      "history": 24,
+      "delta": 24,
+      "kv": 8
+    },
+    "sha256": "75ee2a19c50a39fac9de034f103b9fe236fbbd36fbbc859c97d3871b8b6f6c83",
+    "matches_prior_full_graph_layout_byte_for_byte": true
+  },
+  "limitations": [
+    "destination geometry and record structure only",
+    "no recurrent or key/value state payload captured",
+    "no second decode position validated",
+    "known same-input CPU mismatches at layer transitions 8->9 and 17->18 remain",
+    "no physical P100A execution or throughput measurement"
+  ]
+}
