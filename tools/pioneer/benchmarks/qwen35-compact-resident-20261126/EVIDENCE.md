@@ -637,3 +637,17 @@ reported 2,401,666,700 instructions over 17,158.3 simulated seconds (140.0
 KHz); this is diagnostic simulator timing, not tokens/sec. Full state hashes
 and layer checks are in `paired-two-decode-warm-audit-20261130.json`. No
 Pioneer hardware was used.
+
+## Warm dense layer-3 KV control (2026-11-30)
+
+To test whether prior KV state explains the layer-3 warm mismatch, the CPU
+oracle replayed the same simulator warm layer-2 activation twice: once with
+the simulator's packed position-zero KV and once with CPU-generated packed
+position-zero FP16 KV. The resulting CPU layer-3 tensors were byte-identical
+(maximum difference 0). The two packed KV states agree on 1,018/1,024 FP16
+key entries and 1,018/1,024 value entries; the maximum absolute differences
+against CPU FP32 values are `0.00195694` and `0.00172234`. This control says
+the captured prior KV payload alone does not explain the layer-3 mismatch; the
+current-position Q/K/V/gate projections or attention path still need
+isolation. It does not establish the complete cause. Machine-readable hashes
+are in `paired-warm-dense-kv-control-20261130.json`.

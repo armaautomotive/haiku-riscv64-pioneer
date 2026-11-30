@@ -1,0 +1,23 @@
+{
+  "candidate_token": 1850,
+  "cpu_generated_packed_kv_sha256": "f401700c40454137910c2baffa0c82335da54109eeb370933bac2dd1d3f78a40",
+  "cpu_layer3_outputs_identical": true,
+  "cpu_output_max_absolute_difference": 0.0,
+  "cpu_output_with_cpu_generated_kv_sha256": "d8af5f1e62e06ffd28338769ab71465e7aca662396785368d3725bee3888a75a",
+  "cpu_output_with_simulator_kv_sha256": "d8af5f1e62e06ffd28338769ab71465e7aca662396785368d3725bee3888a75a",
+  "interpretation": "Replacing simulator position-zero KV with CPU-generated position-zero FP16 KV did not change the CPU position-one layer-3 output. The remaining mismatch is not explained by the captured prior KV payload alone; current-position projections or attention-path behavior remain to be isolated.",
+  "layer": 3,
+  "oracle_token": 1850,
+  "scope": "offline CPU control only; no hardware or Work inference",
+  "simulator_kv_sha256": "c11f952c84848877d4308a99b6660cbaa6acbf32251b1ca973530639ef900263",
+  "simulator_vs_cpu_kv_key_fp16_comparison": {
+    "exact_f16_entries": 1018,
+    "max_absolute_error": 0.001956939697265625
+  },
+  "simulator_vs_cpu_kv_value_fp16_comparison": {
+    "exact_f16_entries": 1018,
+    "max_absolute_error": 0.0017223358154296875
+  },
+  "simulator_warm_layer2_sha256": "16e1c38c4d0e853ed75cd96d5a9623277f0f35fe93a81e6c395b8253060d5f0f",
+  "simulator_warm_layer3_sha256": "d5fa75d7939f017b1fe45e1548af5672fba8b4802314f51990318a7feb0a9503"
+}
