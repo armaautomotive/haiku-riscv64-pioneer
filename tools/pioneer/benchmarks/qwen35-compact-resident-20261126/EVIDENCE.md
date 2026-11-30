@@ -617,8 +617,8 @@ returned token `261`, while the stale token comparator was `1850`; all 32
 comparisons failed, as expected for mismatched positions. These results are
 invalid for warm correctness and do not establish a state-layout or
 CPU/device correspondence failure. They are retained to document the
-superseded diagnostic. A position-one simulator capture and comparison remain
-outstanding. Full artifact details are in
+superseded diagnostic. The corrected position-one capture and comparison are
+documented below. Full artifact details are in
 `paired-warm-state-cpu-audit-20261129.json`.
 
 ## Two-position resident simulator trace (2026-11-30)
