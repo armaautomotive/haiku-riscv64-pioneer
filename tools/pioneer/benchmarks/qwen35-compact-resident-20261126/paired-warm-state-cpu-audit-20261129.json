@@ -194,6 +194,7 @@
       "prior_state": "supplied simulator dense KV"
     }
   ],
+  "comparison_snapshot_provenance": "position-zero simulator snapshots used where position-one snapshots were required",
   "dense_state_sha256": {
     "11": "bc35dfa67da4f91944e5710afb638250adbb71e98069f5f2a9051511c568c023",
     "15": "ff1e4e30ac2282fc0fea493d634b2a89a13d0b2f5a28ce7b70f8886342bbe2ce",
@@ -204,6 +205,7 @@
     "31": "9d10ae7e247511bb07fd09359f6dd549a5662a39b31a430d25bce64ad82d1c22",
     "7": "d0a9944c783001e367023b1bb4c1878e26f94a33ae069ba2ccc784b206c1e2b4"
   },
+  "diagnostic_valid_for_warm_correctness": false,
   "first_token": 261,
   "first_token_sha256": "29e4967913b0cd86c82ee3c187e5aec668f94518e50b1c4891488f016e161724",
   "fixture_command_sha256": "fb2521fb1c97674c7af14ac63b08af934b404cd301951a78f50c47035961f7e8",
@@ -313,7 +315,7 @@
     ]
   },
   "reference_first_token_sha256": "29e4967913b0cd86c82ee3c187e5aec668f94518e50b1c4891488f016e161724",
-  "scope": "offline warm comparison; marked recurrent and dense layers use supplied simulator state, other layers use CPU prior state; caller must verify state provenance; no hardware or Work inference",
+  "scope": "superseded offline diagnostic; comparison tensors are position-zero snapshots, not warm outputs; no warm correctness conclusion; no hardware or Work inference",
   "snapshot_sha256": [
     "2031cf9624a9f3b3295668f93319b0a3aba0f650786affb119cb85db1de1d2be",
     "58cdf9a312ec0468dc1593a0e9a952bf24c6ac061c9d48619e4c2dae8ef7c755",
