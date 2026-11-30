@@ -41,8 +41,21 @@ now includes 428, and the focused handoff test passes for the new sequence
 provisional CPU warm-state audit was run with position-zero simulator
 snapshots as its comparison tensors. Those are not position-one outputs, so
 its mismatches and 1,850 token comparator are not valid warm correctness
-evidence. A true warm simulator capture and comparison remain outstanding. See
+evidence. The earlier cold-snapshot comparison is superseded; the actual
+position-one trace is recorded below. See
 `benchmarks/qwen35-compact-resident-20261126/paired-warm-state-cpu-audit-20261129.json`.
+
+## Two-position simulator trace (2026-11-30)
+
+The full 428-step graph completed position zero and one in the same resident
+simulator session. Position zero selected token 261 and matched the saved
+final hidden tensor exactly. Position one selected token 1850, matching the
+CPU oracle's warm token 1850. The position-one boundary audit passes 23 of 32
+checks; recurrent layers 0–2 match within `4.8e-7`, while all seven dense-
+attention layers and layers 25 and 31 fail numerical tolerance. The largest
+final-hidden difference is `0.0262496471`. This is a simulator token match,
+not a full numerical pass, a physical run, or a throughput result. See
+`benchmarks/qwen35-compact-resident-20261126/paired-two-decode-warm-audit-20261130.json`.
 
 A provisional same-input CPU audit used the pinned model and authenticated
 oracle. Initial layer 0 and 14 of 15 transitions through layer 15 passed; the

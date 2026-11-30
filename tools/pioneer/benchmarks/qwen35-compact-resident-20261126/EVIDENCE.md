@@ -620,3 +620,20 @@ CPU/device correspondence failure. They are retained to document the
 superseded diagnostic. A position-one simulator capture and comparison remain
 outstanding. Full artifact details are in
 `paired-warm-state-cpu-audit-20261129.json`.
+
+## Two-position resident simulator trace (2026-11-30)
+
+The complete 428-step graph ran position zero and then position one in one
+resident simulator session, with all 120 workers audited at each terminal
+barrier. Position zero selected token `261` and matched the verified final
+hidden reference exactly. Position one selected token `1850`; the position-
+one CPU oracle also selected `1850`. The corrected warm audit used all 32
+actual position-one simulator snapshots plus the captured position-zero
+recurrent and dense state. It passes 23/32 layer checks: dense-attention
+layers 3, 7, 11, 15, 19, 23 and 27, plus layers 25 and 31, fail. Maximum
+absolute final-hidden difference is `0.0262496471`. The matching argmax does
+not make those numerical mismatches a full correctness pass. The simulator
+reported 2,401,666,700 instructions over 17,158.3 simulated seconds (140.0
+KHz); this is diagnostic simulator timing, not tokens/sec. Full state hashes
+and layer checks are in `paired-two-decode-warm-audit-20261130.json`. No
+Pioneer hardware was used.

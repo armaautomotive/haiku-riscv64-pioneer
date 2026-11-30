@@ -1,0 +1,381 @@
+{
+  "candidate_token": 1850,
+  "checks": [
+    {
+      "label": "initial layer 0",
+      "max_absolute_error": 4.76837158203125e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 1 from simulator layer 0",
+      "max_absolute_error": 2.384185791015625e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 2 from simulator layer 1",
+      "max_absolute_error": 1.6391277313232422e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2498/2560 recorded final rows differ; max abs error 0.00219620764, max scaled error 0.00219620764 at row 2351: 0.042217984795570374 versus 0.04002177715301514",
+      "label": "layer 3 from simulator layer 2",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "label": "layer 4 from simulator layer 3",
+      "max_absolute_error": 1.4901161193847656e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 5 from simulator layer 4",
+      "max_absolute_error": 2.384185791015625e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 6 from simulator layer 5",
+      "max_absolute_error": 5.960464477539062e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2500/2560 recorded final rows differ; max abs error 0.0029501915, max scaled error 0.00218741596 at row 998: 0.11413737386465073 versus 0.11194995790719986",
+      "label": "layer 7 from simulator layer 6",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "label": "layer 8 from simulator layer 7",
+      "max_absolute_error": 4.76837158203125e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 9 from simulator layer 8",
+      "max_absolute_error": 2.4318695068359375e-05,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 10 from simulator layer 9",
+      "max_absolute_error": 4.76837158203125e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2485/2560 recorded final rows differ; max abs error 0.00248193741, max scaled error 0.00208562613 at row 1271: -0.07226607948541641 versus -0.0743517056107521",
+      "label": "layer 11 from simulator layer 10",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "label": "layer 12 from simulator layer 11",
+      "max_absolute_error": 2.384185791015625e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 13 from simulator layer 12",
+      "max_absolute_error": 1.4156103134155273e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 14 from simulator layer 13",
+      "max_absolute_error": 2.384185791015625e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2483/2560 recorded final rows differ; max abs error 0.00207445584, max scaled error 0.00207445584 at row 1514: -0.0016450253315269947 versus 0.0004294305108487606",
+      "label": "layer 15 from simulator layer 14",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "label": "layer 16 from simulator layer 15",
+      "max_absolute_error": 4.76837158203125e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 17 from simulator layer 16",
+      "max_absolute_error": 2.384185791015625e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 18 from simulator layer 17",
+      "max_absolute_error": 1.9073486328125e-06,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2545/2560 recorded final rows differ; max abs error 0.00431141257, max scaled error 0.00431141257 at row 1002: 0.13572320342063904 versus 0.13141179084777832",
+      "label": "layer 19 from simulator layer 18",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "label": "layer 20 from simulator layer 19",
+      "max_absolute_error": 5.960464477539062e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 21 from simulator layer 20",
+      "max_absolute_error": 5.364418029785156e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 22 from simulator layer 21",
+      "max_absolute_error": 2.384185791015625e-06,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2544/2560 recorded final rows differ; max abs error 0.00940342247, max scaled error 0.00940342247 at row 435: -0.2209807187318802 versus -0.23038414120674133",
+      "label": "layer 23 from simulator layer 22",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "label": "layer 24 from simulator layer 23",
+      "max_absolute_error": 4.76837158203125e-07,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "1459/2560 recorded final rows differ; max abs error 0.000155836344, max scaled error 0.000155836344 at row 886: 0.3340364396572113 versus 0.33388060331344604",
+      "label": "layer 25 from simulator layer 24",
+      "passed": false,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 26 from simulator layer 25",
+      "max_absolute_error": 3.814697265625e-06,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2547/2560 recorded final rows differ; max abs error 0.0200805664, max scaled error 0.011297524 at row 1497: 0.359049528837204 versus 0.34775200486183167",
+      "label": "layer 27 from simulator layer 26",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    },
+    {
+      "label": "layer 28 from simulator layer 27",
+      "max_absolute_error": 1.9073486328125e-06,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 29 from simulator layer 28",
+      "max_absolute_error": 1.9073486328125e-06,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "label": "layer 30 from simulator layer 29",
+      "max_absolute_error": 3.814697265625e-06,
+      "passed": true,
+      "prior_state": "supplied simulator recurrent state"
+    },
+    {
+      "detail": "2555/2560 recorded final rows differ; max abs error 0.0262496471, max scaled error 0.0262496471 at row 8: 0.662647008895874 versus 0.6363973617553711",
+      "label": "layer 31 from simulator layer 30",
+      "passed": false,
+      "prior_state": "supplied simulator dense KV"
+    }
+  ],
+  "dense_state_sha256": {
+    "11": "bc35dfa67da4f91944e5710afb638250adbb71e98069f5f2a9051511c568c023",
+    "15": "ff1e4e30ac2282fc0fea493d634b2a89a13d0b2f5a28ce7b70f8886342bbe2ce",
+    "19": "c74fdb287c3061669b351767f3b9622656ccc6bc764734632c3f81cf288235d0",
+    "23": "75dc832557cc68f2a7bdc37e5536cffb28506d9ef3980633d7addb4d08a453d9",
+    "27": "cbe9a5a1d675374d6a4e2909acfcc967fde2ede350f577b7f5c989cc33898a1e",
+    "3": "c11f952c84848877d4308a99b6660cbaa6acbf32251b1ca973530639ef900263",
+    "31": "9d10ae7e247511bb07fd09359f6dd549a5662a39b31a430d25bce64ad82d1c22",
+    "7": "d0a9944c783001e367023b1bb4c1878e26f94a33ae069ba2ccc784b206c1e2b4"
+  },
+  "diagnostic_valid_for_warm_correctness": true,
+  "first_token": 261,
+  "first_token_sha256": "29e4967913b0cd86c82ee3c187e5aec668f94518e50b1c4891488f016e161724",
+  "fixture_command_sha256": "fb2521fb1c97674c7af14ac63b08af934b404cd301951a78f50c47035961f7e8",
+  "fixture_layout_sha256": "998d69c8edce0c9e0380a42786ab0de8cf902c216bce7078c1f833f8a000a614",
+  "fixture_records_sha256": "6a903aaa5a9ef0e175c9053bab18dc5aba3993ca1190eda9a7a4cdee633e5a7c",
+  "layers": 32,
+  "oracle_executable_sha256": "4f12f13ecd9572cb49667aa3e57d8f2c7ba08c2acbe565da29b7a18765a73519",
+  "oracle_token": 1850,
+  "passed": false,
+  "position": 1,
+  "recurrent_state_sha256": {
+    "0": [
+      "6b1950c1436d58dfc8ad1fa9ced0fec982a15a263de031829d478d679eb716de",
+      "8936b6aa82a4c1afec1e3024f4fa29848ff14aaaf3b8fb0051df67e4f98147c4"
+    ],
+    "1": [
+      "de60199ab06c7db0df8678c33bb1e344331cacc33e892c8b892f9f9dc8d54fe9",
+      "9f5efd167732e19785d1de73e4f9e76224ff9d3b61ef4b747fd5f71e769ca322"
+    ],
+    "10": [
+      "142e25e9bdb6bc5c47c922086cee36dad568a4f4a409b3e8c9cdc66a6aa8af2a",
+      "7d2af78b7291493e5bd67a19bfab70db7a9faf3de775f8d788ed49fbeb219224"
+    ],
+    "12": [
+      "2b78dd2f2c395668d5a77d7978ed8e30341a474ca180ecfc8326832724c68da4",
+      "8ad763f6e6d654772fd6a83ff52d9a3cb86eeb0f594aaa9f9e560358f7138028"
+    ],
+    "13": [
+      "7f77262ca02478aef53ffe087bd3bdccb0917a1a21f7ddf78cf4e77614db8907",
+      "ae5d482e76913fb91d6292fc30ee34919ae6e0df1a29a4a5ac29e4295a4c62fb"
+    ],
+    "14": [
+      "fa4a0f7711885fa8e2b0ff30dbe2b39b29a9ced59bc4cda7dc144e8f9b4d0929",
+      "53433514c0f8181fe9c4d4557170dfe59462067531a4a7eb4db6a516e619b14f"
+    ],
+    "16": [
+      "7ed37c6e4d7f7ed2aa78716e9d2227fee5723ed39d19cae80a04f329131fd462",
+      "a949a0215a3a33059a116b66252c857a95961105e89ce0e3e8077a3bbb896b93"
+    ],
+    "17": [
+      "f050bd09a43821525fa4d2eee1f8696f66b3e39e3201dc086a55367532875e3f",
+      "4d220164f4e3ef10e7ba58491ce62af8017a0087f0df222cf2db9f29addff518"
+    ],
+    "18": [
+      "ea2249b38dfeff19abf2ac2eb5001979b530f82d206fcbc2392b5043165b4f66",
+      "64ccd51fcfb4a66fbf12041a13fba94cee940ca03038da875ddf604bba27ad64"
+    ],
+    "2": [
+      "9f55b77d64e39fa348c893bd62727309505734d631b59588b45556094ba53e49",
+      "d494d0459ce346d0264f08c63b0af77a88e65816929e6d064e34777e20ead15f"
+    ],
+    "20": [
+      "556cb0197a63fa48a71ccc6b21c85b9de89b7cc85478513a00855960299e53be",
+      "76d750681d076eba9417d4b7ab4d37ea9c7024b2041eb7d5407a68f221ec5c00"
+    ],
+    "21": [
+      "f28d5cf3975581ec71d803bcede34f0103d6800e6ce22971184c429e698b89ca",
+      "a9a0f6c5f01e21291c97641126a7746de2245f76cc1b1df1480fc15be02f7635"
+    ],
+    "22": [
+      "139369efc438b4f09b0eea9269ebbddff83f8f254da7505f01c2bd7bcd29525d",
+      "730ae6791a9763139cc3fc4599694ea5c0c26e28a52bf5d9177ba04a5557584e"
+    ],
+    "24": [
+      "f18405460c2585121ef1644f3a822a7f6d07d6486aee425f0cb70ce53c90e9a0",
+      "a75fb8b113fd1a473ddafc99bdb6e6fd22b6383ef47564d4703370ea0e226460"
+    ],
+    "25": [
+      "4c56e646491883abfa255cd7b86fae4fee9656dca49a51eebb18046b32bc64d5",
+      "daa8957c81da8a4f5d08c3958c1e9efc8c970d0b56d4f3efeef33b0f1419a413"
+    ],
+    "26": [
+      "41aa350fd97e3b0d825a75388ad17a58fe1093cb8298933f6c479438d666105b",
+      "99c5fa9b8ccb25fa7b43b9d2246cd405a65686ec63c118c986125ae4b10b406c"
+    ],
+    "28": [
+      "eab1591112dc5966197cb55dc28033493ee53900e7b9744d7b81d84426ad7e9e",
+      "f46a4bc3c8b3f8427ceb9fdfc3e3434a6ad108b2e3c51fc600ad203928b921c2"
+    ],
+    "29": [
+      "d64ee1945338560dc86f02fd273dee2acf29b2df53bd77640b95ff8751199c86",
+      "65c8b8181d7c460d7ff2fb07d13f23f10eb7ee5c054ce1ec718e5112858f317e"
+    ],
+    "30": [
+      "bc0a433421794d93180dc334f04b4ef53843d183e9c810fdbacddc2811881a2b",
+      "5cd41dd8d3b47a539f392e14ecf1b55d23ab76c29d1aa7c83e7db34f5d0e1890"
+    ],
+    "4": [
+      "4c605bb19876ccf50ce73ce2c4ab625cf82d61d7c682c43a255f8b50b28de977",
+      "6f108e3efd4c2698176de54522dab6d71774a3a05c3fbedc0d916d272eaf0ccf"
+    ],
+    "5": [
+      "1dc6b5927cb347dfbab89478b9af442615e491b646ddc966e5356a614519a791",
+      "62bd742e585ac528f4b49d3e5a449378582e40705526de7b5922cd8e3cdbfe68"
+    ],
+    "6": [
+      "12e2450ac28971b4164314f7cf6b5f0cce82b2d69831cfe0b68482c560a2c60c",
+      "9fea1b64e01e26bee076b3370d4d2a8b85733233edad981131dd8dd603a53dfa"
+    ],
+    "8": [
+      "7786fac1a3e541815104df2937dd00bab86dd898260ef20ae946b39689563a22",
+      "e3dda81105689da936472c2f7aaad829a2b185e214f231a3f497d3649f0dc0ca"
+    ],
+    "9": [
+      "927bd8077b0f63db424bd30597671e154678a117057c1f917e71b64ac256c5aa",
+      "57963f29462a55b49e3b1723845a48f40e42740d375cea58bcca45477763b7c3"
+    ]
+  },
+  "reference_first_token_sha256": "29e4967913b0cd86c82ee3c187e5aec668f94518e50b1c4891488f016e161724",
+  "scope": "position-one CPU boundary comparison uses actual position-one simulator snapshots plus audited position-zero recurrent and dense state; offline only; token matches but nine numerical boundaries fail; no hardware or Work inference",
+  "simulator_execution": {
+    "completed_decodes": 2,
+    "final_position0_sha256": "cd98788adf4debf5984949e0bad9186caa090f02b518e7600b07d31bfcc3b272",
+    "final_position1_sha256": "fa3f56ee21a9b0e59e1a22bb1a4490a5dcd9cdb58c4448bb08b21f7fcad7c39e",
+    "position0_hidden_matches_reference": true,
+    "position0_max_absolute_error": 0.0,
+    "position0_token": 261,
+    "position1_cpu_oracle_token": 1850,
+    "position1_failed_boundaries": [
+      "layer 3",
+      "layer 7",
+      "layer 11",
+      "layer 15",
+      "layer 19",
+      "layer 23",
+      "layer 25",
+      "layer 27",
+      "layer 31"
+    ],
+    "position1_hidden_max_absolute_error": 0.0262496471,
+    "position1_passed_boundaries": 23,
+    "position1_token": 1850,
+    "position1_token_matches_cpu_oracle": true,
+    "scope": "offline 120-worker simulator only; no Pioneer card access or hardware throughput",
+    "simulator_diagnostic_log": "/private/tmp/q35-two-decode-diagnostic-20261129.log",
+    "state_capture": "/private/tmp/q35-two-decode-state-20261129",
+    "state_capture_file_count": 56
+  },
+  "snapshot_sha256": [
+    "d845bd7581377231100000193e6785338ea99d3edecbfb9a2d10a2152e02785d",
+    "0b80d654dda874c324914e40f48c83d7f7a933f6bc92ba7247d5fbe714d76e79",
+    "16e1c38c4d0e853ed75cd96d5a9623277f0f35fe93a81e6c395b8253060d5f0f",
+    "d5fa75d7939f017b1fe45e1548af5672fba8b4802314f51990318a7feb0a9503",
+    "1f9e31967f11f7adbdb007ec13a0e7884ceb1375bcd2881515ebcff52ca0c7d1",
+    "617933961e2a0370af5006f44e5f3b8dbc8146af852c1d3475b4a34d5a674083",
+    "cc6aa3333347e68729f06e993531492f5705e40a4290bca5c6b676d3c0333bf6",
+    "42c399ead9e24b1bcb846a3cd7de06d29e6eb559b4145ba682075296455bbba1",
+    "9af84bf25cdbd44f3c24da320eab612c2cdde699889bff2a7f478963120ef911",
+    "1bc24bde0da5f5b4d96960a757d9e1b29f2beaf10dc9ecf0e89239012d5d3096",
+    "f71e3fecf75104ffc39ff6574d7286762de538b8c2346fbb6030bd10acb07e4f",
+    "31022a249505e0339fa500e971706ea6af1e27616c7a54717806e34169cc3f00",
+    "275b410904561fdf59a5461dc3dc8e7896aa75a3ed1377adf4c620d2149ef0da",
+    "88d68f18c304c2750ab5d58d73253120cca8678cb9a129d05a2f348682b6ced4",
+    "4b964b560c5daa47172cf483b733e2641c3c04f53671ee365d43a7ab2fe9f168",
+    "bd6cf96fef9eba609f5234a81636ca3e3c1160cdf2e826a5d197245d11c48874",
+    "6f90b58eab66f4085c04555bb1fd9d3057114e1a630d6794a3ded32f024002b7",
+    "c9a2f81e5b91ca7de9cca5739f35a22065a81867f4bf7ae9ed4fff7ee2b08679",
+    "f2a7b032d45a8ba4818dd7516f7cb0ae4b06550181a38233086625bdaceeb207",
+    "424b32c889897ee0faed2871edb9574a8a1b6cb6cb73c00cc6325ee39a9ae8af",
+    "49214dad18eaae514f41a152d422329c342fb970e3daca08b503fe9f12ee6b20",
+    "9dfc664a61e39d104221b954b17bd7c9f165793788cdeb9c7b3d98d221a88bcb",
+    "68bb5f32e93a81fa3b3aac0fefdcdd7ef14fc30afc3954b1875ef4b825c35e7f",
+    "5d07b4fb42bbdf12e931fa37f7ceefb6f763df5e6b14380e5c6081925854fa3f",
+    "5c8b7457ecb23ad8115ae891adf14363aa94dcf6b1471a466ce575eddb1b0678",
+    "9a87f5647554a00a5ad90c5cc37c42ecb761e5bef172ed7213833200d7b4b4d9",
+    "065d6b78a63bd2e4005c86bf0160f80c0654a8d544789a000dd1a7c0b48fb364",
+    "4b80c87c40023bb9c521d1df7ab5da7ac42a082efd61d9eab9721b950a49af0f",
+    "5137cb4c5f57df9b5f2117f954c50dffbd8b3801e8a464adc7f4b2c3fa77967f",
+    "066644849e8fa8148bbc4529d87ccd7c4e1c67f97252ec66d7b5f1847b4a417e",
+    "805197a19802a10fb09cc83cf8036b0042d9d169d38f5e356822b819da04dc78",
+    "fa3f56ee21a9b0e59e1a22bb1a4490a5dcd9cdb58c4448bb08b21f7fcad7c39e"
+  ],
+  "token_matches": true
+}
