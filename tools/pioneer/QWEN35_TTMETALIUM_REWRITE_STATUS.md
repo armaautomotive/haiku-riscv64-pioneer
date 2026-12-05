@@ -38,6 +38,16 @@ context mismatch is therefore in score/softmax/partial reduction or its
 interaction with the one differing packed K value; the full attention layer
 remains incorrect.
 
+A focused CPU-row arithmetic sweep compared the current approximate negative
+exponential with `expf`, single-precision with double-precision Q·K
+accumulation, and split multiply-add with fused multiply-add. None materially
+changed the gated-context comparison (maximum absolute error remained
+`0.000427827239`, RMSE `2.2153e-05`). The exponential approximation and simple
+dot-accumulator precision are not the cause; the remaining candidates are
+F16 accumulator/reduction semantics, row/state alignment, and the single K
+rounding difference. This sweep is diagnostic only and does not qualify the
+attention worker.
+
 These results are offline simulator checks only. No two valid warm Pioneer
 outputs, physical decode rate of 100 tokens/sec, separate model-load/prompt/
 decode timings, clean hardware unload, or 27B preservation has been verified.
