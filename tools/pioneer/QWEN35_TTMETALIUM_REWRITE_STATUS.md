@@ -3776,9 +3776,11 @@ RISC-V toolchain and ran the 13-step fixture across the 120-worker TTSim
 configuration. Replacing the serial dot loops with an ARM-style 4x4 FMA
 accumulation and pairwise reduction did not change the observed mismatch:
 861/2,560 outputs differ, maximum absolute error `8.18222761e-05`, matching
-the scalar baseline. The experiment was reverted. This suggests either the
-reference accumulation pattern is not the first cause or the worker/test path
-does not exercise that arithmetic as expected; instrumentation is needed before
-another arithmetic change. TTSim reported `29,900,000` instructions over
-`211.8` simulated seconds (`141.2 KHz`), which is not decode tokens/sec. No
-Pioneer hardware was accessed.
+the scalar baseline. Disassembly confirms the image executed separate FMA
+accumulators in `DataflowDeltaUpdatePanel`; the changed output differs from the
+FMA-only candidate in 2,148/2,560 rows, but by at most `4.76837158e-07`.
+Accumulation order therefore does not explain the warm-reference error. The
+experiment was reverted. Next isolate GDN gate/update intermediates against
+the saved CPU trace before another arithmetic change. TTSim reported
+`29,900,000` instructions over `211.8` simulated seconds (`141.2 KHz`), which
+is not decode tokens/sec. No Pioneer hardware was accessed.
