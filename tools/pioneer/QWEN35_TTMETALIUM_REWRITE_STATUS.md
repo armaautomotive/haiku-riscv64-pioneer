@@ -1,5 +1,16 @@
 # Latest offline checks, 2026-12-05
 
+## Live Haiku preflight (2026-12-05)
+
+Strict SSH using the saved Haiku identity and pinned Haiku host key succeeded
+for `10.0.0.247`. The Haiku-native process list contained no 27B diagnostic or
+Qwen inference client. The read-only reload status reports stable driver55,
+tag `2026102100010012`, generation 1, `quiesced0 cold0 active_owner0
+open_count1 guard1`; the exclusive trial lock is absent. The Linux host-key pin
+rejected the Haiku endpoint as expected, so no host-key checking was relaxed.
+This establishes the preflight gate only. No card access, model load, inference,
+benchmark, driver swap, or power action occurred.
+
 ## Exact simulator-state warm audit (2026-12-05)
 
 A fresh two-position 428-step TTSim replay exported the full first-position
