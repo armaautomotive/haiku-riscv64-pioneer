@@ -19,6 +19,11 @@ static float Sample(unsigned index,unsigned salt)
 	return float(centered)*0.0007f;
 }
 
+static float CpuFlashHalf(float value)
+{
+	return PioneerAttentionHalf(PioneerAttentionToHalf(value));
+}
+
 static void FlatRows(RowSpace& space,unsigned rows,unsigned rowBytes,
 	unsigned bank,uint32_t address,unsigned unit)
 {
@@ -213,7 +218,8 @@ int main()
 		std::memcpy(query,qgHead,sizeof(query));
 		assert(Rms<DenseHeadWidth>(query,queryNorm,query));
 		assert(Rotate(query,rope));
-		AttentionRow row{expected};
+		std::memset(expected,0,sizeof(expected));
+		float maximum=0,denominator=0;
 		const unsigned kvHead=head/(DenseHeads/DenseKeyHeads);
 		for (unsigned at=0;at<=position;at++) {
 			std::memcpy(packedKey,
@@ -222,9 +228,32 @@ int main()
 			std::memcpy(packedValue,
 				kv+((kvHead+DenseKeyHeads)*contextLength+at)*DenseHeadWidth,
 				DataflowDenseAttentionHeadBytes);
-			assert(row.Add(query,packedKey,packedValue));
+			float score=0;
+			for (unsigned lane=0;lane<DenseHeadWidth;lane++)
+				score+=CpuFlashHalf(query[lane])
+					*DataflowDenseUnpackLane(packedKey,lane);
+			score*=0.0625f;
+			float old=0,current=1;
+			if (denominator==0) maximum=score;
+			else if (score>maximum) {
+				old=PioneerQ38PrepareNegativeExp(maximum-score);
+				maximum=score;
+			} else {
+				old=1;
+				current=PioneerQ38PrepareNegativeExp(score-maximum);
+			}
+			for (unsigned lane=0;lane<DenseHeadWidth;lane++) {
+				const float scaled=denominator==0?0.0f:
+					CpuFlashHalf(old*expected[lane]);
+				expected[lane]=CpuFlashHalf(scaled+current
+					*DataflowDenseUnpackLane(packedValue,lane));
+			}
+			denominator=old*denominator+current;
 		}
-		assert(row.Finish(qgHead+DenseHeadWidth));
+		const float inverse=PioneerGraphDividePositive(1.0f,denominator);
+		for (unsigned lane=0;lane<DenseHeadWidth;lane++)
+			expected[lane]=(expected[lane]*inverse)
+				*Sigmoid(qgHead[DenseHeadWidth+lane]);
 		assert(!std::memcmp(expected,
 			contextOutput+head*DenseHeadWidth,sizeof(expected)));
 	}

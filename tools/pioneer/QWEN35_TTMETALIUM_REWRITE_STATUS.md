@@ -1,5 +1,28 @@
 # Latest offline checks, 2026-12-04
 
+## Experimental dense-attention precision correction (2026-12-04)
+
+The dense-attention query is now rounded to binary16 before its Q·K score,
+matching the pinned llama.cpp F16 flash-attention conversion when K is F16.
+The direct dense worker also models the CPU's F16 online value accumulator,
+including its intermediate rounding after max rescaling. For the two-token
+warm case, the hybrid reducer joins the two ordered one-token partials with
+that same F16 update. Longer hybrid histories still use the parallel F32
+partial merge and are not yet proven numerically equivalent to the CPU F16
+accumulator.
+
+The independent scalar reference, dense worker, and full dense-shard suite
+pass; the flash decode partial suite also passes, including the position-one
+hybrid worker test. The changed attention math compiles in an RV32IMF target
+probe with the available `riscv64-elf-g++`. This is not the Haiku SDK build,
+and the current matching service/role images could not be rebuilt from the
+available workspace toolchain. The updated math has therefore not yet been
+replayed through the full 32-layer simulator. The prior warm audit still has
+eight failing layer boundaries; this edit is a candidate correction, not a
+verified model fix. No Pioneer hardware was accessed and no decode throughput,
+100 tokens/sec, load/prompt timing, clean hardware unload, or 27B preservation
+was established.
+
 ## Independent two-position simulator replay (2026-12-04)
 
 The same 428-step graph completed a second time on one 120-worker simulated

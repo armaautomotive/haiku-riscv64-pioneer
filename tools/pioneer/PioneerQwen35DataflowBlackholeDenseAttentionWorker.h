@@ -78,7 +78,7 @@ bool PioneerQwen35DataflowDenseAttentionWorker(
 			|| !DataflowDenseRotate(query,rope)) return false;
 		float* sums=output;
 		for (unsigned lane=0;lane<DenseHeadWidth;lane++) sums[lane]=0;
-		DataflowDenseAttentionRow row{sums};
+		DataflowDenseAttentionRow row{sums,0,0,true};
 		const unsigned kvHead=head/(DenseHeads/DenseKeyHeads);
 		for (unsigned first=0;first<=program.position;) {
 			unsigned positions=program.position-first+1;

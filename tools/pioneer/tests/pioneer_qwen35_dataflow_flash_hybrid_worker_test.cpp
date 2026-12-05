@@ -160,7 +160,7 @@ int main() {
             std::array<float,DenseHeadWidth> query{},expected{};
             std::memcpy(query.data(),qg.data()+2*head*DenseHeadWidth,sizeof(query));
             assert(DataflowDenseNormalize(query.data(),norm.data(),query.data()) && DataflowDenseRotate(query.data(),rope.data()));
-            DataflowDenseAttentionRow row{expected.data()};const unsigned kh=head/DataflowFlashQueriesPerKv;
+            DataflowDenseAttentionRow row{expected.data(),0,0,position==1};const unsigned kh=head/DataflowFlashQueriesPerKv;
             for (unsigned pos=0;pos<=position;pos++) {
                 const size_t key=(kh*128+pos)*(DenseHeadWidth/2),val=((kh+DenseKeyHeads)*128+pos)*(DenseHeadWidth/2);
                 assert(row.Add(query.data(),kv.data()+key,kv.data()+val));

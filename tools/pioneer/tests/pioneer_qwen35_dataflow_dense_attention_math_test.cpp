@@ -14,6 +14,34 @@ static float Sample(unsigned index,unsigned salt)
 	return float(centered)*0.0007f;
 }
 
+static float CpuFlashHalf(float value)
+{
+	return PioneerAttentionHalf(PioneerAttentionToHalf(value));
+}
+
+static void CpuFlashF16Reference(float* sums,const float* query,
+	const uint32_t* key,const uint32_t* value,float& maximum,float& denominator)
+{
+	float score=0;
+	for (unsigned lane=0;lane<DenseHeadWidth;lane++)
+		score+=CpuFlashHalf(query[lane])*DataflowDenseUnpackLane(key,lane);
+	score*=0.0625f;
+	float old=0,current=1;
+	if (denominator==0) maximum=score;
+	else if (score>maximum) {
+		old=PioneerQ38PrepareNegativeExp(maximum-score);
+		maximum=score;
+	} else {
+		old=1;
+		current=PioneerQ38PrepareNegativeExp(score-maximum);
+	}
+	for (unsigned lane=0;lane<DenseHeadWidth;lane++) {
+		const float scaled=denominator==0?0.0f:CpuFlashHalf(old*sums[lane]);
+		sums[lane]=CpuFlashHalf(scaled+current*DataflowDenseUnpackLane(value,lane));
+	}
+	denominator=old*denominator+current;
+}
+
 int main()
 {
 	float input[DenseHeadWidth],weight[DenseHeadWidth];
@@ -44,8 +72,8 @@ int main()
 		assert(DataflowDenseUnpackLane(actualPacked,lane)==UnpackLane(expectedPacked,lane));
 
 	float expectedSums[DenseHeadWidth]{},actualSums[DenseHeadWidth]{};
-	AttentionRow reference{expectedSums};
-	DataflowDenseAttentionRow candidate{actualSums};
+	DataflowDenseAttentionRow candidate{actualSums,0,0,true};
+	float maximum=0,denominator=0;
 	float queries[3][DenseHeadWidth],values[3][DenseHeadWidth];
 	uint32_t keys[3][DenseHeadWidth/2],vals[3][DenseHeadWidth/2];
 	for (unsigned at=0;at<3;at++) {
@@ -55,12 +83,14 @@ int main()
 		}
 		assert(PackHead(queries[at],keys[at]));
 		assert(PackHead(values[at],vals[at]));
-		assert(reference.Add(queries[at],keys[at],vals[at]));
+		CpuFlashF16Reference(expectedSums,queries[at],keys[at],vals[at],maximum,denominator);
 		assert(candidate.Add(queries[at],keys[at],vals[at]));
 	}
 	float gate[DenseHeadWidth];
 	for (unsigned lane=0;lane<DenseHeadWidth;lane++) gate[lane]=Sample(lane,8);
-	assert(reference.Finish(gate));
+	const float inverse=PioneerGraphDividePositive(1.0f,denominator);
+	for (unsigned lane=0;lane<DenseHeadWidth;lane++)
+		expectedSums[lane]=(expectedSums[lane]*inverse)*Sigmoid(gate[lane]);
 	assert(candidate.Finish(gate));
 	assert(!std::memcmp(expectedSums,actualSums,sizeof(actualSums)));
 	return 0;

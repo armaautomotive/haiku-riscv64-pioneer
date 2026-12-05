@@ -91,7 +91,14 @@ bool DataflowFlashHybridReduce(const DataflowDenseAttentionProgram& program,unsi
             if (!io.ReadPartial(source,q,first,count,incoming) || !(incoming.denominator>0)) return false;
             for (unsigned lane=0;lane<DenseHeadWidth;lane++)
                 if ((lane<first || lane>=first+count) && incoming.sums[lane]!=0.0f) return false;
-            if (!DataflowFlashMerge(result,incoming)) return false;
+            if (program.position==1) {
+                if (!shard) {
+                    for (unsigned lane=0;lane<DenseHeadWidth;lane++)
+                        result.sums[lane]=incoming.sums[lane];
+                    result.maximum=incoming.maximum;
+                    result.denominator=incoming.denominator;
+                } else if (!DataflowFlashMergeTwoTokenF16(result,incoming)) return false;
+            } else if (!DataflowFlashMerge(result,incoming)) return false;
         }
         const unsigned head=part.kvHead*DataflowFlashQueriesPerKv+q;
         if (!io.ReadProjectedRows((2*head+1)*DenseHeadWidth,scratch.gate)

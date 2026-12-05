@@ -125,5 +125,42 @@ inline bool DataflowFlashMerge(DataflowDenseAttentionRow& destination,
     destination.maximum=maximum;destination.denominator=denominator;
     return true;
 }
+
+// At the first warm decode position each temporal shard contains exactly one
+// token. Join those two ordered records with the pinned F16 flash update
+// sequence, including the intermediate half rounding after max rescale.
+inline bool DataflowFlashMergeTwoTokenF16(DataflowDenseAttentionRow& destination,
+	const DataflowDenseAttentionRow& source)
+{
+	const uintptr_t dst=reinterpret_cast<uintptr_t>(destination.sums);
+	const uintptr_t src=reinterpret_cast<uintptr_t>(source.sums);
+	constexpr uintptr_t bytes=DenseHeadWidth*sizeof(float);
+	if (!dst || !src || dst>UINTPTR_MAX-bytes || src>UINTPTR_MAX-bytes
+		|| !(dst+bytes<=src || src+bytes<=dst)
+		|| !(destination.denominator>0) || !(source.denominator>0)
+		|| !DataflowDenseFinite(destination.maximum)
+		|| !DataflowDenseFinite(source.maximum)
+		|| destination.denominator!=1.0f || source.denominator!=1.0f) return false;
+	for (unsigned lane=0;lane<DenseHeadWidth;lane++)
+		if (!DataflowDenseFinite(destination.sums[lane])
+			|| !DataflowDenseFinite(source.sums[lane])) return false;
+	float old=0,current=1;
+	if (source.maximum>destination.maximum) {
+		old=PioneerQ38PrepareNegativeExp(destination.maximum-source.maximum);
+		destination.maximum=source.maximum;
+	} else {
+		old=1;
+		current=PioneerQ38PrepareNegativeExp(source.maximum-destination.maximum);
+	}
+	for (unsigned lane=0;lane<DenseHeadWidth;lane++) {
+		const float scaled=PioneerAttentionHalf(PioneerAttentionToHalf(
+			old*destination.sums[lane]));
+		const float value=PioneerAttentionHalf(PioneerAttentionToHalf(
+			scaled+current*source.sums[lane]));
+		destination.sums[lane]=value;
+	}
+	destination.denominator=old+current;
+	return destination.denominator>0 && DataflowDenseFinite(destination.denominator);
+}
 }
 #endif

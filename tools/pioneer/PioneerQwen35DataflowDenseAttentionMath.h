@@ -89,6 +89,7 @@ inline float DataflowDenseUnpackLane(const uint32_t* packed,unsigned lane)
 struct DataflowDenseAttentionRow {
 	float* sums;
 	float maximum=0,denominator=0;
+	bool f16Accumulator=false;
 
 	bool AddSlice(const float* query,const uint32_t* key,const uint32_t* value,
 		unsigned first,unsigned count)
@@ -97,7 +98,8 @@ struct DataflowDenseAttentionRow {
 			|| first>=DenseHeadWidth || count>DenseHeadWidth-first) return false;
 		float score=0;
 		for (unsigned lane=0;lane<DenseHeadWidth;lane++)
-			score+=query[lane]*DataflowDenseUnpackLane(key,lane);
+			score+=PioneerAttentionHalf(PioneerAttentionToHalf(query[lane]))
+				*DataflowDenseUnpackLane(key,lane);
 		score*=0.0625f;
 		if (!DataflowDenseFinite(score)) return false;
 		float old=0,current=1;
@@ -113,7 +115,12 @@ struct DataflowDenseAttentionRow {
 		for (unsigned lane=first;lane<first+count;lane++) {
 			const float element=DataflowDenseUnpackLane(value,lane);
 			if (!DataflowDenseFinite(element)) return false;
-			sums[lane]=(denominator==0?0.0f:old*sums[lane])+current*element;
+			float scaled=denominator==0?0.0f:old*sums[lane];
+			if (f16Accumulator)
+				scaled=PioneerAttentionHalf(PioneerAttentionToHalf(scaled));
+			const float updated=scaled+current*element;
+			sums[lane]=f16Accumulator
+				?PioneerAttentionHalf(PioneerAttentionToHalf(updated)):updated;
 		}
 		denominator=old*denominator+current;
 		return denominator>0 && DataflowDenseFinite(denominator);
