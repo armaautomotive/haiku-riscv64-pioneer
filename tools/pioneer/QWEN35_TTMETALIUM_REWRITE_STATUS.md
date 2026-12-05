@@ -3621,8 +3621,13 @@ configured Haiku cross-toolchain/SDK is not present in this workspace, so this
 is a GCC 16 target-toolchain build with stubs, not a Haiku SDK build.
 
 The focused flash decode suite passes, including 120-worker producer/reducer,
-full-layer aggregate, and fail-closed image/fixture checks. A full 32-layer,
-428-step TTSim two-decode replay is now active against saved model references;
-it has not produced final outputs yet. No Pioneer hardware was accessed. Two
-verified warm outputs, decode throughput, clean unload, and the 100 tokens/s
-target remain unverified.
+full-layer aggregate, and fail-closed image/fixture checks. The first full
+32-layer, 428-step TTSim decode completed and produced token `261`, matching
+the saved CPU token reference. Its final 2,560-value hidden output did not
+match the CPU reference: 2,558 values exceeded tolerance, with maximum
+absolute error `0.370739102`. Since the runner was not asked to continue after
+that mismatch, it stopped before position one. The token match is useful
+end-to-end evidence, but the hidden-state difference and second decode remain
+unresolved. No Pioneer hardware was accessed. Two verified warm hardware
+outputs, decode throughput, clean unload, and the 100 tokens/s target remain
+unverified.
