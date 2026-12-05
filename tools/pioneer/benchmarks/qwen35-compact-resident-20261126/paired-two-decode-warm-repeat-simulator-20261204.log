@@ -1,0 +1,552 @@
+starting recorded 32-layer prefix simulation (428 graph steps)
+recorded graph: polling attempt 50, progress=0x51350014
+recorded graph: polling attempt 100, progress=0x5135003b
+recorded graph: polling attempt 150, progress=0x51350053
+recorded graph: polling attempt 200, progress=0x51350053
+recorded graph: polling attempt 250, progress=0x51350063
+recorded graph: polling attempt 301, progress=0x51350064
+captured provisional simulated layer 0 after barrier at progress 0x51350071
+recorded graph: polling attempt 350, progress=0x5135007b
+recorded graph: polling attempt 400, progress=0x51350083
+recorded graph: polling attempt 450, progress=0x513500a3
+recorded graph: polling attempt 500, progress=0x513500bb
+recorded graph: polling attempt 550, progress=0x513500bb
+recorded graph: polling attempt 600, progress=0x513500cb
+recorded graph: polling attempt 650, progress=0x513500cc
+captured provisional simulated layer 1 after barrier at progress 0x513500d9
+recorded graph: polling attempt 700, progress=0x513500e3
+recorded graph: polling attempt 750, progress=0x513500eb
+recorded graph: polling attempt 800, progress=0x5135010c
+recorded graph: polling attempt 850, progress=0x51350123
+recorded graph: polling attempt 900, progress=0x51350123
+recorded graph: polling attempt 950, progress=0x51350133
+recorded graph: polling attempt 1000, progress=0x51350134
+captured provisional simulated layer 2 after barrier at progress 0x51350141
+recorded graph: polling attempt 1050, progress=0x5135014b
+recorded graph: polling attempt 1100, progress=0x51350154
+recorded graph: polling attempt 1150, progress=0x51350193
+recorded graph: polling attempt 1200, progress=0x51350193
+recorded graph: polling attempt 1250, progress=0x513501a3
+recorded graph: polling attempt 1300, progress=0x513501a3
+recorded graph: polling attempt 1350, progress=0x513501ac
+captured provisional simulated layer 3 after barrier at progress 0x513501b1
+recorded graph: polling attempt 1400, progress=0x513501bc
+recorded graph: polling attempt 1450, progress=0x513501e3
+recorded graph: polling attempt 1500, progress=0x513501fb
+recorded graph: polling attempt 1550, progress=0x513501fb
+recorded graph: polling attempt 1600, progress=0x5135020b
+recorded graph: polling attempt 1650, progress=0x5135020c
+captured provisional simulated layer 4 after barrier at progress 0x51350219
+recorded graph: polling attempt 1700, progress=0x51350223
+recorded graph: polling attempt 1750, progress=0x5135023b
+recorded graph: polling attempt 1800, progress=0x5135025b
+recorded graph: polling attempt 1850, progress=0x51350263
+recorded graph: polling attempt 1900, progress=0x51350273
+recorded graph: polling attempt 1950, progress=0x51350274
+captured provisional simulated layer 5 after barrier at progress 0x51350281
+recorded graph: polling attempt 2000, progress=0x5135028b
+recorded graph: polling attempt 2050, progress=0x51350294
+recorded graph: polling attempt 2100, progress=0x513502b4
+recorded graph: polling attempt 2150, progress=0x513502cb
+recorded graph: polling attempt 2200, progress=0x513502cc
+recorded graph: polling attempt 2250, progress=0x513502db
+recorded graph: polling attempt 2300, progress=0x513502dc
+captured provisional simulated layer 6 after barrier at progress 0x513502e9
+recorded graph: polling attempt 2350, progress=0x513502f3
+recorded graph: polling attempt 2400, progress=0x5135031c
+recorded graph: polling attempt 2450, progress=0x5135033b
+recorded graph: polling attempt 2500, progress=0x5135033b
+recorded graph: polling attempt 2550, progress=0x5135034b
+recorded graph: polling attempt 2600, progress=0x5135034c
+captured provisional simulated layer 7 after barrier at progress 0x51350359
+recorded graph: polling attempt 2650, progress=0x51350363
+recorded graph: polling attempt 2700, progress=0x5135037b
+recorded graph: polling attempt 2750, progress=0x5135039b
+recorded graph: polling attempt 2800, progress=0x513503a3
+recorded graph: polling attempt 2850, progress=0x513503b3
+recorded graph: polling attempt 2900, progress=0x513503b4
+captured provisional simulated layer 8 after barrier at progress 0x513503c1
+recorded graph: polling attempt 2950, progress=0x513503cb
+recorded graph: polling attempt 3000, progress=0x513503d4
+recorded graph: polling attempt 3050, progress=0x513503f4
+recorded graph: polling attempt 3100, progress=0x5135040b
+recorded graph: polling attempt 3150, progress=0x5135040c
+recorded graph: polling attempt 3200, progress=0x5135041b
+recorded graph: polling attempt 3250, progress=0x5135041c
+captured provisional simulated layer 9 after barrier at progress 0x51350429
+recorded graph: polling attempt 3300, progress=0x51350433
+recorded graph: polling attempt 3350, progress=0x51350444
+recorded graph: polling attempt 3400, progress=0x5135046b
+recorded graph: polling attempt 3450, progress=0x51350473
+recorded graph: polling attempt 3501, progress=0x51350483
+recorded graph: polling attempt 3551, progress=0x51350484
+captured provisional simulated layer 10 after barrier at progress 0x51350491
+recorded graph: polling attempt 3600, progress=0x5135049b
+recorded graph: polling attempt 3650, progress=0x513504a4
+recorded graph: polling attempt 3700, progress=0x513504db
+recorded graph: polling attempt 3750, progress=0x513504e3
+recorded graph: polling attempt 3800, progress=0x513504f3
+recorded graph: polling attempt 3851, progress=0x513504f4
+captured provisional simulated layer 11 after barrier at progress 0x51350501
+recorded graph: polling attempt 3900, progress=0x5135050b
+recorded graph: polling attempt 3950, progress=0x51350514
+recorded graph: polling attempt 4000, progress=0x51350534
+recorded graph: polling attempt 4050, progress=0x5135054b
+recorded graph: polling attempt 4100, progress=0x5135054c
+recorded graph: polling attempt 4151, progress=0x5135055b
+recorded graph: polling attempt 4201, progress=0x5135055c
+captured provisional simulated layer 12 after barrier at progress 0x51350569
+recorded graph: polling attempt 4250, progress=0x51350573
+recorded graph: polling attempt 4300, progress=0x51350583
+recorded graph: polling attempt 4350, progress=0x513505ab
+recorded graph: polling attempt 4400, progress=0x513505b3
+recorded graph: polling attempt 4450, progress=0x513505c3
+recorded graph: polling attempt 4500, progress=0x513505c4
+captured provisional simulated layer 13 after barrier at progress 0x513505d1
+recorded graph: polling attempt 4550, progress=0x513505db
+recorded graph: polling attempt 4600, progress=0x513505e3
+recorded graph: polling attempt 4650, progress=0x51350604
+recorded graph: polling attempt 4700, progress=0x5135061b
+recorded graph: polling attempt 4750, progress=0x5135061c
+recorded graph: polling attempt 4800, progress=0x5135062b
+captured provisional simulated layer 14 after barrier at progress 0x51350639
+recorded graph: polling attempt 4850, progress=0x51350643
+recorded graph: polling attempt 4900, progress=0x5135064c
+recorded graph: polling attempt 4950, progress=0x51350674
+recorded graph: polling attempt 5000, progress=0x5135068b
+recorded graph: polling attempt 5050, progress=0x5135068c
+recorded graph: polling attempt 5100, progress=0x5135069b
+recorded graph: polling attempt 5150, progress=0x5135069c
+captured provisional simulated layer 15 after barrier at progress 0x513506a9
+recorded graph: polling attempt 5200, progress=0x513506b3
+recorded graph: polling attempt 5250, progress=0x513506bc
+recorded graph: polling attempt 5300, progress=0x513506e4
+recorded graph: polling attempt 5350, progress=0x513506f3
+recorded graph: polling attempt 5400, progress=0x51350703
+recorded graph: polling attempt 5450, progress=0x51350704
+captured provisional simulated layer 16 after barrier at progress 0x51350711
+recorded graph: polling attempt 5500, progress=0x5135071b
+recorded graph: polling attempt 5550, progress=0x51350723
+recorded graph: polling attempt 5600, progress=0x51350744
+recorded graph: polling attempt 5650, progress=0x5135075b
+recorded graph: polling attempt 5700, progress=0x5135075c
+recorded graph: polling attempt 5750, progress=0x5135076b
+captured provisional simulated layer 17 after barrier at progress 0x51350779
+recorded graph: polling attempt 5800, progress=0x51350783
+recorded graph: polling attempt 5850, progress=0x5135078b
+recorded graph: polling attempt 5900, progress=0x513507ab
+recorded graph: polling attempt 5950, progress=0x513507c3
+recorded graph: polling attempt 6000, progress=0x513507c3
+recorded graph: polling attempt 6051, progress=0x513507d3
+recorded graph: polling attempt 6101, progress=0x513507d4
+captured provisional simulated layer 18 after barrier at progress 0x513507e1
+recorded graph: polling attempt 6150, progress=0x513507eb
+recorded graph: polling attempt 6200, progress=0x513507fb
+recorded graph: polling attempt 6250, progress=0x51350833
+recorded graph: polling attempt 6300, progress=0x51350833
+recorded graph: polling attempt 6351, progress=0x51350843
+recorded graph: polling attempt 6401, progress=0x51350844
+captured provisional simulated layer 19 after barrier at progress 0x51350851
+recorded graph: polling attempt 6450, progress=0x5135085b
+recorded graph: polling attempt 6500, progress=0x51350864
+recorded graph: polling attempt 6550, progress=0x51350884
+recorded graph: polling attempt 6600, progress=0x5135089b
+recorded graph: polling attempt 6650, progress=0x5135089c
+recorded graph: polling attempt 6700, progress=0x513508ac
+captured provisional simulated layer 20 after barrier at progress 0x513508b9
+recorded graph: polling attempt 6750, progress=0x513508c3
+recorded graph: polling attempt 6800, progress=0x513508cb
+recorded graph: polling attempt 6850, progress=0x513508ec
+recorded graph: polling attempt 6900, progress=0x51350903
+recorded graph: polling attempt 6950, progress=0x51350903
+recorded graph: polling attempt 7000, progress=0x51350913
+recorded graph: polling attempt 7050, progress=0x51350914
+captured provisional simulated layer 21 after barrier at progress 0x51350921
+recorded graph: polling attempt 7100, progress=0x5135092b
+recorded graph: polling attempt 7150, progress=0x51350934
+recorded graph: polling attempt 7200, progress=0x51350954
+recorded graph: polling attempt 7250, progress=0x5135096b
+recorded graph: polling attempt 7300, progress=0x5135096c
+recorded graph: polling attempt 7350, progress=0x5135097c
+captured provisional simulated layer 22 after barrier at progress 0x51350989
+recorded graph: polling attempt 7400, progress=0x51350993
+recorded graph: polling attempt 7450, progress=0x5135099c
+recorded graph: polling attempt 7500, progress=0x513509d3
+recorded graph: polling attempt 7550, progress=0x513509db
+recorded graph: polling attempt 7600, progress=0x513509eb
+recorded graph: polling attempt 7650, progress=0x513509ec
+captured provisional simulated layer 23 after barrier at progress 0x513509f9
+recorded graph: polling attempt 7700, progress=0x51350a03
+recorded graph: polling attempt 7750, progress=0x51350a0c
+recorded graph: polling attempt 7800, progress=0x51350a2c
+recorded graph: polling attempt 7850, progress=0x51350a43
+recorded graph: polling attempt 7900, progress=0x51350a44
+recorded graph: polling attempt 7951, progress=0x51350a53
+recorded graph: polling attempt 8001, progress=0x51350a54
+captured provisional simulated layer 24 after barrier at progress 0x51350a61
+recorded graph: polling attempt 8050, progress=0x51350a6b
+recorded graph: polling attempt 8100, progress=0x51350a7b
+recorded graph: polling attempt 8150, progress=0x51350aa3
+recorded graph: polling attempt 8200, progress=0x51350aab
+recorded graph: polling attempt 8250, progress=0x51350abb
+recorded graph: polling attempt 8300, progress=0x51350abc
+captured provisional simulated layer 25 after barrier at progress 0x51350ac9
+recorded graph: polling attempt 8350, progress=0x51350ad3
+recorded graph: polling attempt 8400, progress=0x51350adb
+recorded graph: polling attempt 8450, progress=0x51350afc
+recorded graph: polling attempt 8500, progress=0x51350b13
+recorded graph: polling attempt 8550, progress=0x51350b14
+recorded graph: polling attempt 8600, progress=0x51350b23
+captured provisional simulated layer 26 after barrier at progress 0x51350b31
+recorded graph: polling attempt 8650, progress=0x51350b3b
+recorded graph: polling attempt 8700, progress=0x51350b44
+recorded graph: polling attempt 8750, progress=0x51350b6c
+recorded graph: polling attempt 8800, progress=0x51350b83
+recorded graph: polling attempt 8850, progress=0x51350b84
+recorded graph: polling attempt 8900, progress=0x51350b93
+recorded graph: polling attempt 8950, progress=0x51350b94
+captured provisional simulated layer 27 after barrier at progress 0x51350ba1
+recorded graph: polling attempt 9000, progress=0x51350bab
+recorded graph: polling attempt 9050, progress=0x51350bb4
+recorded graph: polling attempt 9100, progress=0x51350bdc
+recorded graph: polling attempt 9150, progress=0x51350beb
+recorded graph: polling attempt 9200, progress=0x51350bfb
+recorded graph: polling attempt 9250, progress=0x51350bfb
+recorded graph: polling attempt 9300, progress=0x51350bfc
+captured provisional simulated layer 28 after barrier at progress 0x51350c09
+recorded graph: polling attempt 9350, progress=0x51350c13
+recorded graph: polling attempt 9400, progress=0x51350c33
+recorded graph: polling attempt 9450, progress=0x51350c53
+recorded graph: polling attempt 9500, progress=0x51350c53
+recorded graph: polling attempt 9550, progress=0x51350c63
+recorded graph: polling attempt 9600, progress=0x51350c64
+captured provisional simulated layer 29 after barrier at progress 0x51350c71
+recorded graph: polling attempt 9650, progress=0x51350c7b
+recorded graph: polling attempt 9700, progress=0x51350c7c
+recorded graph: polling attempt 9750, progress=0x51350ca3
+recorded graph: polling attempt 9800, progress=0x51350cbb
+recorded graph: polling attempt 9850, progress=0x51350cbb
+recorded graph: polling attempt 9900, progress=0x51350ccb
+recorded graph: polling attempt 9950, progress=0x51350ccc
+captured provisional simulated layer 30 after barrier at progress 0x51350cd9
+recorded graph: polling attempt 10000, progress=0x51350ce3
+recorded graph: polling attempt 10050, progress=0x51350cec
+recorded graph: polling attempt 10100, progress=0x51350d14
+recorded graph: polling attempt 10150, progress=0x51350d2b
+recorded graph: polling attempt 10200, progress=0x51350d3b
+recorded graph: polling attempt 10250, progress=0x51350d3b
+recorded graph: polling attempt 10300, progress=0x51350d3c
+recorded graph: polling attempt 10350, progress=0x51350d53
+recorded graph: polling attempt 10400, progress=0x51350d53
+recorded graph: polling attempt 10450, progress=0x51350d53
+recorded graph: polling attempt 10500, progress=0x51350d53
+recorded graph: polling attempt 10550, progress=0x51350d53
+recorded graph: polling attempt 10600, progress=0x51350d53
+recorded graph: polling attempt 10650, progress=0x51350d53
+recorded graph: polling attempt 10700, progress=0x51350d53
+recorded graph: polling attempt 10750, progress=0x51350d53
+recorded graph: polling attempt 10800, progress=0x51350d53
+recorded graph: polling attempt 10850, progress=0x51350d53
+recorded graph: polling attempt 10900, progress=0x51350d53
+recorded graph: polling attempt 10950, progress=0x51350d53
+recorded graph: polling attempt 11000, progress=0x51350d53
+recorded graph: polling attempt 11050, progress=0x51350d53
+recorded graph: polling attempt 11100, progress=0x51350d53
+recorded graph: polling attempt 11150, progress=0x51350d53
+recorded graph: polling attempt 11200, progress=0x51350d53
+recorded graph: polling attempt 11250, progress=0x51350d53
+recorded graph: polling attempt 11300, progress=0x51350d53
+recorded graph: polling attempt 11350, progress=0x51350d53
+recorded graph: polling attempt 11400, progress=0x51350d53
+recorded graph: polling attempt 11450, progress=0x51350d53
+recorded graph: polling attempt 11500, progress=0x51350d53
+recorded graph: polling attempt 11550, progress=0x51350d53
+recorded graph: polling attempt 11600, progress=0x51350d53
+recorded graph: polling attempt 11650, progress=0x51350d53
+recorded graph: polling attempt 11700, progress=0x51350d53
+recorded graph: polling attempt 11750, progress=0x51350d53
+recorded graph: polling attempt 11800, progress=0x51350d53
+recorded graph: polling attempt 11850, progress=0x51350d53
+recorded graph: polling attempt 11900, progress=0x51350d53
+recorded graph: polling attempt 11950, progress=0x51350d53
+recorded graph: polling attempt 12000, progress=0x51350d5b
+recorded decode token 261 matches reference
+captured first-position simulator state for 32 layers; worker audit only, NO HARDWARE
+PASS actual recorded 32-layer prefix: 2560 values match verified reference; maximum absolute error 0; candidate audited; NO HARDWARE
+acknowledged first decode; retaining model, fleet and state for position one
+starting recorded 32-layer prefix simulation (428 graph steps)
+recorded graph: polling attempt 50, progress=0x51350014
+recorded graph: polling attempt 100, progress=0x5135003b
+recorded graph: polling attempt 150, progress=0x51350053
+recorded graph: polling attempt 200, progress=0x51350053
+recorded graph: polling attempt 250, progress=0x51350063
+recorded graph: polling attempt 300, progress=0x51350064
+captured provisional simulated layer 0 after barrier at progress 0x51350071
+recorded graph: polling attempt 350, progress=0x5135007b
+recorded graph: polling attempt 400, progress=0x51350083
+recorded graph: polling attempt 450, progress=0x513500a3
+recorded graph: polling attempt 500, progress=0x513500bb
+recorded graph: polling attempt 550, progress=0x513500bb
+recorded graph: polling attempt 600, progress=0x513500cb
+recorded graph: polling attempt 650, progress=0x513500cc
+captured provisional simulated layer 1 after barrier at progress 0x513500d9
+recorded graph: polling attempt 700, progress=0x513500e3
+recorded graph: polling attempt 750, progress=0x513500eb
+recorded graph: polling attempt 800, progress=0x5135010c
+recorded graph: polling attempt 850, progress=0x51350123
+recorded graph: polling attempt 900, progress=0x51350123
+recorded graph: polling attempt 950, progress=0x51350133
+recorded graph: polling attempt 1000, progress=0x51350134
+captured provisional simulated layer 2 after barrier at progress 0x51350141
+recorded graph: polling attempt 1050, progress=0x5135014b
+recorded graph: polling attempt 1100, progress=0x5135015b
+recorded graph: polling attempt 1150, progress=0x5135018c
+recorded graph: polling attempt 1200, progress=0x51350193
+recorded graph: polling attempt 1250, progress=0x513501a3
+recorded graph: polling attempt 1300, progress=0x513501a3
+recorded graph: polling attempt 1350, progress=0x513501ab
+captured provisional simulated layer 3 after barrier at progress 0x513501b1
+recorded graph: polling attempt 1400, progress=0x513501bc
+recorded graph: polling attempt 1450, progress=0x513501e3
+recorded graph: polling attempt 1500, progress=0x513501fb
+recorded graph: polling attempt 1550, progress=0x513501fb
+recorded graph: polling attempt 1601, progress=0x5135020b
+recorded graph: polling attempt 1651, progress=0x5135020c
+captured provisional simulated layer 4 after barrier at progress 0x51350219
+recorded graph: polling attempt 1700, progress=0x51350223
+recorded graph: polling attempt 1750, progress=0x5135023b
+recorded graph: polling attempt 1800, progress=0x5135025c
+recorded graph: polling attempt 1850, progress=0x51350263
+recorded graph: polling attempt 1900, progress=0x51350273
+recorded graph: polling attempt 1950, progress=0x51350274
+captured provisional simulated layer 5 after barrier at progress 0x51350281
+recorded graph: polling attempt 2000, progress=0x5135028b
+recorded graph: polling attempt 2050, progress=0x51350294
+recorded graph: polling attempt 2100, progress=0x513502b4
+recorded graph: polling attempt 2150, progress=0x513502cb
+recorded graph: polling attempt 2200, progress=0x513502cc
+recorded graph: polling attempt 2250, progress=0x513502db
+recorded graph: polling attempt 2300, progress=0x513502dc
+captured provisional simulated layer 6 after barrier at progress 0x513502e9
+recorded graph: polling attempt 2350, progress=0x513502f3
+recorded graph: polling attempt 2400, progress=0x5135031c
+recorded graph: polling attempt 2450, progress=0x5135033b
+recorded graph: polling attempt 2500, progress=0x5135033b
+recorded graph: polling attempt 2550, progress=0x5135034b
+recorded graph: polling attempt 2600, progress=0x5135034c
+captured provisional simulated layer 7 after barrier at progress 0x51350359
+recorded graph: polling attempt 2650, progress=0x51350363
+recorded graph: polling attempt 2700, progress=0x51350379
+recorded graph: polling attempt 2750, progress=0x5135039b
+recorded graph: polling attempt 2800, progress=0x513503a3
+recorded graph: polling attempt 2850, progress=0x513503b3
+recorded graph: polling attempt 2900, progress=0x513503b4
+captured provisional simulated layer 8 after barrier at progress 0x513503c1
+recorded graph: polling attempt 2950, progress=0x513503cb
+recorded graph: polling attempt 3000, progress=0x513503d4
+recorded graph: polling attempt 3050, progress=0x513503f4
+recorded graph: polling attempt 3100, progress=0x5135040b
+recorded graph: polling attempt 3150, progress=0x5135040c
+recorded graph: polling attempt 3201, progress=0x5135041b
+recorded graph: polling attempt 3250, progress=0x5135041c
+captured provisional simulated layer 9 after barrier at progress 0x51350429
+recorded graph: polling attempt 3300, progress=0x51350433
+recorded graph: polling attempt 3350, progress=0x51350449
+recorded graph: polling attempt 3400, progress=0x5135046b
+recorded graph: polling attempt 3450, progress=0x51350473
+recorded graph: polling attempt 3500, progress=0x51350483
+recorded graph: polling attempt 3550, progress=0x51350484
+captured provisional simulated layer 10 after barrier at progress 0x51350491
+recorded graph: polling attempt 3600, progress=0x5135049b
+recorded graph: polling attempt 3650, progress=0x513504a4
+recorded graph: polling attempt 3700, progress=0x513504db
+recorded graph: polling attempt 3750, progress=0x513504e3
+recorded graph: polling attempt 3800, progress=0x513504f3
+recorded graph: polling attempt 3850, progress=0x513504f4
+captured provisional simulated layer 11 after barrier at progress 0x51350501
+recorded graph: polling attempt 3900, progress=0x5135050b
+recorded graph: polling attempt 3950, progress=0x51350513
+recorded graph: polling attempt 4000, progress=0x51350534
+recorded graph: polling attempt 4050, progress=0x5135054b
+recorded graph: polling attempt 4100, progress=0x5135054c
+recorded graph: polling attempt 4150, progress=0x5135055b
+recorded graph: polling attempt 4200, progress=0x5135055c
+captured provisional simulated layer 12 after barrier at progress 0x51350569
+recorded graph: polling attempt 4250, progress=0x51350573
+recorded graph: polling attempt 4300, progress=0x51350581
+recorded graph: polling attempt 4350, progress=0x513505ab
+recorded graph: polling attempt 4400, progress=0x513505b3
+recorded graph: polling attempt 4450, progress=0x513505c3
+recorded graph: polling attempt 4500, progress=0x513505c4
+captured provisional simulated layer 13 after barrier at progress 0x513505d1
+recorded graph: polling attempt 4550, progress=0x513505db
+recorded graph: polling attempt 4600, progress=0x513505e3
+recorded graph: polling attempt 4650, progress=0x51350604
+recorded graph: polling attempt 4700, progress=0x5135061b
+recorded graph: polling attempt 4750, progress=0x5135061c
+recorded graph: polling attempt 4800, progress=0x5135062b
+captured provisional simulated layer 14 after barrier at progress 0x51350639
+recorded graph: polling attempt 4850, progress=0x51350643
+recorded graph: polling attempt 4900, progress=0x5135064c
+recorded graph: polling attempt 4950, progress=0x51350674
+recorded graph: polling attempt 5000, progress=0x5135068b
+recorded graph: polling attempt 5050, progress=0x5135068c
+recorded graph: polling attempt 5100, progress=0x5135069b
+recorded graph: polling attempt 5150, progress=0x5135069c
+captured provisional simulated layer 15 after barrier at progress 0x513506a9
+recorded graph: polling attempt 5200, progress=0x513506b3
+recorded graph: polling attempt 5250, progress=0x513506bc
+recorded graph: polling attempt 5300, progress=0x513506dc
+recorded graph: polling attempt 5350, progress=0x513506f3
+recorded graph: polling attempt 5401, progress=0x51350703
+recorded graph: polling attempt 5451, progress=0x51350704
+captured provisional simulated layer 16 after barrier at progress 0x51350711
+recorded graph: polling attempt 5500, progress=0x5135071b
+recorded graph: polling attempt 5550, progress=0x51350723
+recorded graph: polling attempt 5600, progress=0x51350744
+recorded graph: polling attempt 5650, progress=0x5135075b
+recorded graph: polling attempt 5700, progress=0x5135075c
+recorded graph: polling attempt 5750, progress=0x5135076b
+captured provisional simulated layer 17 after barrier at progress 0x51350779
+recorded graph: polling attempt 5800, progress=0x51350783
+recorded graph: polling attempt 5850, progress=0x5135078b
+recorded graph: polling attempt 5900, progress=0x513507ab
+recorded graph: polling attempt 5950, progress=0x513507c3
+recorded graph: polling attempt 6000, progress=0x513507c3
+recorded graph: polling attempt 6050, progress=0x513507d3
+recorded graph: polling attempt 6100, progress=0x513507d4
+captured provisional simulated layer 18 after barrier at progress 0x513507e1
+recorded graph: polling attempt 6150, progress=0x513507eb
+recorded graph: polling attempt 6200, progress=0x513507f9
+recorded graph: polling attempt 6250, progress=0x5135082b
+recorded graph: polling attempt 6300, progress=0x51350833
+recorded graph: polling attempt 6351, progress=0x51350843
+recorded graph: polling attempt 6401, progress=0x51350844
+captured provisional simulated layer 19 after barrier at progress 0x51350851
+recorded graph: polling attempt 6450, progress=0x5135085b
+recorded graph: polling attempt 6500, progress=0x51350864
+recorded graph: polling attempt 6550, progress=0x51350884
+recorded graph: polling attempt 6600, progress=0x5135089b
+recorded graph: polling attempt 6650, progress=0x5135089c
+recorded graph: polling attempt 6700, progress=0x513508ac
+captured provisional simulated layer 20 after barrier at progress 0x513508b9
+recorded graph: polling attempt 6750, progress=0x513508c3
+recorded graph: polling attempt 6800, progress=0x513508cb
+recorded graph: polling attempt 6850, progress=0x513508eb
+recorded graph: polling attempt 6900, progress=0x51350903
+recorded graph: polling attempt 6950, progress=0x51350903
+recorded graph: polling attempt 7000, progress=0x51350913
+recorded graph: polling attempt 7050, progress=0x51350914
+captured provisional simulated layer 21 after barrier at progress 0x51350921
+recorded graph: polling attempt 7100, progress=0x5135092b
+recorded graph: polling attempt 7150, progress=0x51350934
+recorded graph: polling attempt 7200, progress=0x51350954
+recorded graph: polling attempt 7250, progress=0x5135096b
+recorded graph: polling attempt 7300, progress=0x5135096c
+recorded graph: polling attempt 7350, progress=0x5135097c
+captured provisional simulated layer 22 after barrier at progress 0x51350989
+recorded graph: polling attempt 7400, progress=0x51350993
+recorded graph: polling attempt 7450, progress=0x5135099c
+recorded graph: polling attempt 7500, progress=0x513509c4
+recorded graph: polling attempt 7550, progress=0x513509db
+recorded graph: polling attempt 7600, progress=0x513509eb
+recorded graph: polling attempt 7650, progress=0x513509ec
+captured provisional simulated layer 23 after barrier at progress 0x513509f9
+recorded graph: polling attempt 7700, progress=0x51350a03
+recorded graph: polling attempt 7750, progress=0x51350a0b
+recorded graph: polling attempt 7800, progress=0x51350a2c
+recorded graph: polling attempt 7850, progress=0x51350a43
+recorded graph: polling attempt 7900, progress=0x51350a44
+recorded graph: polling attempt 7950, progress=0x51350a53
+recorded graph: polling attempt 8000, progress=0x51350a54
+captured provisional simulated layer 24 after barrier at progress 0x51350a61
+recorded graph: polling attempt 8050, progress=0x51350a6b
+recorded graph: polling attempt 8100, progress=0x51350a74
+recorded graph: polling attempt 8150, progress=0x51350a94
+recorded graph: polling attempt 8200, progress=0x51350aab
+recorded graph: polling attempt 8250, progress=0x51350abb
+recorded graph: polling attempt 8300, progress=0x51350abc
+captured provisional simulated layer 25 after barrier at progress 0x51350ac9
+recorded graph: polling attempt 8350, progress=0x51350ad3
+recorded graph: polling attempt 8400, progress=0x51350adb
+recorded graph: polling attempt 8450, progress=0x51350afc
+recorded graph: polling attempt 8500, progress=0x51350b13
+recorded graph: polling attempt 8550, progress=0x51350b14
+recorded graph: polling attempt 8601, progress=0x51350b23
+captured provisional simulated layer 26 after barrier at progress 0x51350b31
+recorded graph: polling attempt 8650, progress=0x51350b3b
+recorded graph: polling attempt 8700, progress=0x51350b44
+recorded graph: polling attempt 8750, progress=0x51350b6c
+recorded graph: polling attempt 8800, progress=0x51350b83
+recorded graph: polling attempt 8850, progress=0x51350b83
+recorded graph: polling attempt 8901, progress=0x51350b93
+recorded graph: polling attempt 8951, progress=0x51350b94
+captured provisional simulated layer 27 after barrier at progress 0x51350ba1
+recorded graph: polling attempt 9000, progress=0x51350bab
+recorded graph: polling attempt 9050, progress=0x51350bb4
+recorded graph: polling attempt 9100, progress=0x51350bd4
+recorded graph: polling attempt 9150, progress=0x51350beb
+recorded graph: polling attempt 9200, progress=0x51350bf3
+recorded graph: polling attempt 9250, progress=0x51350bfb
+recorded graph: polling attempt 9300, progress=0x51350bfc
+captured provisional simulated layer 28 after barrier at progress 0x51350c09
+recorded graph: polling attempt 9350, progress=0x51350c13
+recorded graph: polling attempt 9400, progress=0x51350c33
+recorded graph: polling attempt 9450, progress=0x51350c53
+recorded graph: polling attempt 9500, progress=0x51350c53
+recorded graph: polling attempt 9550, progress=0x51350c63
+recorded graph: polling attempt 9600, progress=0x51350c64
+captured provisional simulated layer 29 after barrier at progress 0x51350c71
+recorded graph: polling attempt 9650, progress=0x51350c73
+recorded graph: polling attempt 9700, progress=0x51350c7c
+recorded graph: polling attempt 9750, progress=0x51350ca3
+recorded graph: polling attempt 9800, progress=0x51350cbb
+recorded graph: polling attempt 9850, progress=0x51350cbb
+recorded graph: polling attempt 9900, progress=0x51350ccb
+recorded graph: polling attempt 9950, progress=0x51350ccc
+captured provisional simulated layer 30 after barrier at progress 0x51350cd9
+recorded graph: polling attempt 10000, progress=0x51350ce3
+recorded graph: polling attempt 10050, progress=0x51350cec
+recorded graph: polling attempt 10100, progress=0x51350d14
+recorded graph: polling attempt 10150, progress=0x51350d2b
+recorded graph: polling attempt 10200, progress=0x51350d2c
+recorded graph: polling attempt 10250, progress=0x51350d3b
+recorded graph: polling attempt 10300, progress=0x51350d3c
+recorded graph: polling attempt 10350, progress=0x51350d53
+recorded graph: polling attempt 10400, progress=0x51350d53
+recorded graph: polling attempt 10450, progress=0x51350d53
+recorded graph: polling attempt 10500, progress=0x51350d53
+recorded graph: polling attempt 10550, progress=0x51350d53
+recorded graph: polling attempt 10600, progress=0x51350d53
+recorded graph: polling attempt 10650, progress=0x51350d53
+recorded graph: polling attempt 10700, progress=0x51350d53
+recorded graph: polling attempt 10750, progress=0x51350d53
+recorded graph: polling attempt 10800, progress=0x51350d53
+recorded graph: polling attempt 10850, progress=0x51350d53
+recorded graph: polling attempt 10900, progress=0x51350d53
+recorded graph: polling attempt 10950, progress=0x51350d53
+recorded graph: polling attempt 11000, progress=0x51350d53
+recorded graph: polling attempt 11050, progress=0x51350d53
+recorded graph: polling attempt 11100, progress=0x51350d53
+recorded graph: polling attempt 11150, progress=0x51350d53
+recorded graph: polling attempt 11200, progress=0x51350d53
+recorded graph: polling attempt 11250, progress=0x51350d53
+recorded graph: polling attempt 11300, progress=0x51350d53
+recorded graph: polling attempt 11350, progress=0x51350d53
+recorded graph: polling attempt 11400, progress=0x51350d53
+recorded graph: polling attempt 11450, progress=0x51350d53
+recorded graph: polling attempt 11500, progress=0x51350d53
+recorded graph: polling attempt 11550, progress=0x51350d53
+recorded graph: polling attempt 11600, progress=0x51350d53
+recorded graph: polling attempt 11650, progress=0x51350d53
+recorded graph: polling attempt 11700, progress=0x51350d53
+recorded graph: polling attempt 11750, progress=0x51350d53
+recorded graph: polling attempt 11800, progress=0x51350d53
+recorded graph: polling attempt 11850, progress=0x51350d53
+recorded graph: polling attempt 11900, progress=0x51350d53
+recorded graph: polling attempt 11950, progress=0x51350d53
+recorded graph: polling attempt 12000, progress=0x51350d5b
+recorded decode token 1850 matches reference
+PASS actual recorded 32-layer prefix: 2560 values match verified reference; maximum absolute error 0; candidate audited; NO HARDWARE
+PASS two consecutive recorded full decodes on one simulated resident fleet; NO HARDWARE
+[2401666700] 17173.2 seconds (139.8 KHz)

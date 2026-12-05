@@ -1,4 +1,26 @@
-# Latest offline checks, 2026-11-29
+# Latest offline checks, 2026-12-04
+
+## Independent two-position simulator replay (2026-12-04)
+
+The same 428-step graph completed a second time on one 120-worker simulated
+resident fleet. Position zero selected token `261` and matched its verified
+final hidden tensor exactly; its recurrent and dense state passed the worker
+audit. Warm position one selected token `1850` and also matched the verified
+simulator final hidden tensor exactly. This confirms a repeatable simulator
+trace, not physical execution or throughput.
+
+The full CPU warm-boundary audit again passes 23/32 layer checks and selects
+the same token `1850`. It reproduces failures at layers 3, 7, 11, 15, 19, 23,
+25, 27, and 31; maximum absolute error is `0.0262496471`. This is still a
+numerical correctness failure even though the final token matches. The
+simulator's `2,401,666,700` instructions over `17,173.2` simulated seconds
+(`139.8 KHz`) are not decode tokens/sec. No Pioneer hardware was accessed,
+and physical load/prompt/decode times, 100 tokens/sec, clean hardware unload,
+and 27B preservation have not been verified in this run. Full repeat artifacts
+are in
+[`paired-two-decode-warm-repeat-audit-20261204.json`](benchmarks/qwen35-compact-resident-20261126/paired-two-decode-warm-repeat-audit-20261204.json)
+and
+[`paired-two-decode-warm-repeat-simulator-20261204.log`](benchmarks/qwen35-compact-resident-20261126/paired-two-decode-warm-repeat-simulator-20261204.log).
 
 ## Current checkpoint
 

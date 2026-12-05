@@ -651,3 +651,32 @@ the captured prior KV payload alone does not explain the layer-3 mismatch; the
 current-position Q/K/V/gate projections or attention path still need
 isolation. It does not establish the complete cause. Machine-readable hashes
 are in `paired-warm-dense-kv-control-20261130.json`.
+
+## Independent two-position simulator replay (2026-12-04)
+
+The exact combined graph completed two consecutive decode positions again on
+one simulated 120-worker fleet. Both terminal worker audits passed. Position
+zero selected token `261` and its 2,560-value final hidden output matched the
+verified reference exactly; position-one token `1850` and its final hidden
+output also matched the verified simulator reference exactly. The second
+run's position-zero recurrent and dense state passed the capture audit. The
+warm CPU boundary audit used all 32 position-one snapshots and the captured
+position-zero state; it reproduces the earlier result of 23/32 passing layer
+checks, with failures at layers 3, 7, 11, 15, 19, 23, 25, 27, and 31. The
+oracle's final token is `1850`, but the maximum final-hidden absolute error is
+`0.0262496471`, so this remains a numerical correctness failure.
+
+The simulator reported 2,401,666,700 instructions over 17,173.2 simulated
+seconds (139.8 KHz). This simulator clock rate is not inference throughput.
+The audited model SHA-256 is
+`00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4`; the
+regenerated graph fixture command, layout, and records hashes are
+`e05f9dfab2bd125b1476e77ee6e436e215315a34069963ca363617d1866c29ca`,
+`f49a1ff0adaf85cf717249c2d235e87a480572dca1fbea3d4d1679f127ae142c`, and
+`fa2e60a7617262957e8ca3c3f09727e7474aa07417c2b86e896638213035bdda`.
+Machine-readable boundary checks and state hashes are in
+`paired-two-decode-warm-repeat-audit-20261204.json`; the complete simulator
+poll and terminal output is in
+`paired-two-decode-warm-repeat-simulator-20261204.log`. No hardware was
+accessed; this does not establish physical timing, 100 tokens/sec, clean
+hardware unload, or preservation of the separate 27B setup.
