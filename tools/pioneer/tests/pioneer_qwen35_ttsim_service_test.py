@@ -652,6 +652,8 @@ def main():
                         help='inject the independent input for a marked, isolated layer replay')
     parser.add_argument('--recorded-warm-layer-state', type=Path,
                         help='use audited first-position state for a marked isolated warm layer')
+    parser.add_argument('--recorded-export-warm-state', type=Path,
+                        help='save the position-one recurrent state from an isolated warm layer')
     parser.add_argument('--recorded-warm-layer-reference', type=Path,
                         help='compare a second resident decode layer output with an offline reference')
     parser.add_argument('--recorded-warm-token-reference', type=Path,
@@ -734,6 +736,10 @@ def main():
                                          or args.recorded_export_warm_kv.exists()
                                          or args.recorded_export_warm_kv.is_symlink()):
         parser.error('warm K/V export requires a stateful isolated warm fixture and a new output path')
+    if args.recorded_export_warm_state and (not warm_slice or warm_stateless
+                                            or args.recorded_export_warm_state.exists()
+                                            or args.recorded_export_warm_state.is_symlink()):
+        parser.error('warm recurrent-state export requires a stateful isolated warm fixture and a new directory')
     if (bool(args.recorded_warm_layer_reference) != bool(args.recorded_warm_token_reference)
             or (args.recorded_warm_layer_reference and not args.recorded_token_reference)):
         parser.error('warm recorded decode requires both warm references and a full decode fixture')
@@ -1172,6 +1178,20 @@ def main():
             warm_groups = (validate_recorded_state_layout((directory / 'warm-state-layout.txt').read_text(),
                            weights, streams, inputs, outputs, decode_steps, 1, 32, layers - 1)
                            if warm_slice and not warm_stateless else None)
+            warm_output_groups = None
+            if args.recorded_export_warm_state:
+                warm_output_layout = directory / 'warm-state-output-layout.txt'
+                if not warm_output_layout.is_file() or warm_output_layout.is_symlink():
+                    raise ValueError('warm recurrent-state output layout is missing')
+                warm_output_groups = validate_recorded_state_layout(
+                    warm_output_layout.read_text(), weights, streams, inputs, outputs,
+                    decode_steps, 1, 32, layers - 1)
+                for key, input_parts in warm_groups.items():
+                    for in_bank, in_address, _, in_rows, in_row_bytes in input_parts:
+                        for out_bank, out_address, _, out_rows, out_row_bytes in warm_output_groups[key]:
+                            if (in_bank == out_bank and in_address < out_address + out_rows * out_row_bytes
+                                    and out_address < in_address + in_rows * in_row_bytes):
+                                raise ValueError('warm state input and output ranges overlap')
             routes = (786, 978, 1170, 785, 977, 1169, 1361)
 
             def select_bank(bank, address):
@@ -1369,6 +1389,21 @@ def main():
                     with args.recorded_export_warm_kv.open('xb') as kv_file:
                         kv_file.write(payload)
                     print(f'exported packed position-one K/V for layer {layer}; NO HARDWARE', flush=True)
+                if args.recorded_export_warm_state:
+                    args.recorded_export_warm_state.mkdir()
+                    for (kind, layer), fragments in sorted(warm_output_groups.items()):
+                        row_bytes = fragments[0][4]
+                        row_count = 8192 if kind == 'H' else 32
+                        payload = bytearray(row_count * row_bytes)
+                        for bank, address, first, rows, part_bytes in fragments:
+                            payload[first * part_bytes:(first + rows) * part_bytes] = read_bank(
+                                bank, address, rows * part_bytes)
+                        validate_captured_state(kind, payload)
+                        with (args.recorded_export_warm_state / f'{kind}-layer{layer}.bin').open('xb') as state_file:
+                            state_file.write(payload)
+                    (args.recorded_export_warm_state / 'worker-audit-complete.marker').touch(exist_ok=False)
+                    print(f'captured warm simulator state for layer {layers - 1}; worker audit only, NO HARDWARE',
+                          flush=True)
                 if run_number == 0 and state_groups is not None:
                     state_dir = args.recorded_first_state_output
                     state_dir.mkdir()

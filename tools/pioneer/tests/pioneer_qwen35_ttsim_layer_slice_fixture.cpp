@@ -128,7 +128,7 @@ int main(int argc,char** argv) {
     if (start>=finish || finish>DataflowGraphDecodeSteps || finish-start>=DataflowGraphDecodeSteps) return 1;
     const unsigned executed=finish-start;
     FILE* records=std::fopen((output+"/records.bin").c_str(),"wbx");if (!records) return 1;
-    RowSpace expectedInput{},expectedOutput{},historyRead{},stateRead{},denseKv{};
+    RowSpace expectedInput{},expectedOutput{},historyRead{},historyWrite{},stateRead{},stateWrite{},denseKv{};
     for (unsigned core=0;core<DataflowCoreCount;core++) {
         const uint64_t offset=(uint64_t(core)*DataflowGraphDecodeSteps+start)*sizeof(DataflowStreamRecord);
         if (fseeko(input,off_t(offset),SEEK_SET)) return 1;
@@ -196,16 +196,20 @@ int main(int argc,char** argv) {
             if (record.header[5]==DataflowConvMagic) {
                 DataflowConvInvocation invocation{};DataflowDynamicRead(record,invocation);
                 if (!invocation.Valid() || invocation.layer!=layer || invocation.position!=0) return 1;
-                const auto& state=warm?invocation.historyWrite:invocation.historyRead;
-                if (!core) historyRead=state;
-                else if (!DataflowRowSpaceMatches(historyRead,state)) return 1;
+                const auto& inputState=warm?invocation.historyWrite:invocation.historyRead;
+                const auto& outputState=warm?invocation.historyRead:invocation.historyWrite;
+                if (!core) {historyRead=inputState;historyWrite=outputState;}
+                else if (!DataflowRowSpaceMatches(historyRead,inputState)
+                    || !DataflowRowSpaceMatches(historyWrite,outputState)) return 1;
             }
             if (record.header[5]==DataflowDeltaShardMagic) {
                 DataflowDeltaShardInvocation invocation{};DataflowDynamicRead(record,invocation);
                 if (!invocation.Valid() || invocation.program.layer!=layer || invocation.program.position!=0) return 1;
-                const auto& state=warm?invocation.program.stateWrite:invocation.program.stateRead;
-                if (!core) stateRead=state;
-                else if (!DataflowRowSpaceMatches(stateRead,state)) return 1;
+                const auto& inputState=warm?invocation.program.stateWrite:invocation.program.stateRead;
+                const auto& outputState=warm?invocation.program.stateRead:invocation.program.stateWrite;
+                if (!core) {stateRead=inputState;stateWrite=outputState;}
+                else if (!DataflowRowSpaceMatches(stateRead,inputState)
+                    || !DataflowRowSpaceMatches(stateWrite,outputState)) return 1;
             }
             if (warm && record.header[5]==DataflowDenseAttentionMagic) {
                 DataflowDenseAttentionInvocation invocation{};DataflowDynamicRead(record,invocation);
@@ -251,6 +255,12 @@ int main(int argc,char** argv) {
                 :(!EmitWarmSpace(state,'H',layer,historyRead) || !EmitWarmSpace(state,'D',layer,stateRead)))
             || std::fclose(state)
             || !Mark(output+"/warm-layer.marker")) return 1;
+        if (!Dense(layer)) {
+            FILE* stateOutput=std::fopen((output+"/warm-state-output-layout.txt").c_str(),"wx");
+            if (!stateOutput || !EmitWarmSpace(stateOutput,'H',layer,historyWrite)
+                || !EmitWarmSpace(stateOutput,'D',layer,stateWrite)
+                || std::fclose(stateOutput)) return 1;
+        }
     }
     for (const char* file:{"weights.bin","templates.bin","command.bin"})
         if (link((source+"/"+file).c_str(),(output+"/"+file).c_str())) return 1;

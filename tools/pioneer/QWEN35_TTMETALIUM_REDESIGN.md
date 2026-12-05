@@ -558,3 +558,21 @@ with SHA-256
 guard and default-control builds pass. Dense attention/KV, final vocabulary
 readout, and token generation remain. No Pioneer run or throughput result is
 available.
+
+## Warm GDN simulator state audit (2026-12-05)
+
+Added an isolated warm-layer export for recurrent state after the terminal
+120-worker audit. The regenerated layer-5 fixture passes the independent
+13-record replay/layout test. The simulator completed the replay and exported
+both recurrent state buffers; its layer output still differs from the CPU
+reference on 861/2,560 rows (maximum absolute error `8.18222761e-05`).
+
+The simulator's position-one GDN state output matches the saved CPU GDN
+capture across all 524,288 floats, with maximum absolute difference
+`1.1920929e-07`. This narrows the remaining layer-output mismatch beyond the
+large recurrent state update, but does not yet validate the GDN readout or the
+full layer. The simulator's 29.9 million instructions / 211.9 simulated
+seconds is not a hardware throughput measurement. The next rewrite diagnostic
+is to compare the recurrent output/readout directly. No Pioneer access,
+rewritten end-to-end output, 100-token/s result, or hardware benchmark was
+produced; benchmark and Assistant integration remain deferred.
