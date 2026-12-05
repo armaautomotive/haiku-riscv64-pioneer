@@ -1,5 +1,31 @@
 # Latest offline checks, 2026-12-05
 
+## Two-position full TTSim replay diagnostic (2026-12-05, latest)
+
+The full 428-step, two-position replay completed in one 120-worker simulated
+resident process using the relaxed GCC16 RV32 image and the pinned full-model
+fixture. The runner was explicitly allowed to continue after a mismatch to
+capture both positions. Position zero emitted token `261`, matching its
+reference, but its final 2,560-value hidden tensor failed: 2,558 values differ,
+maximum absolute error `0.370739102`, RMSE `0.081839131`. Position one emitted
+token `1850`, which differs from the supplied reference token `89598`; its
+final hidden tensor also failed, with 2,558 values differing, maximum absolute
+error `0.162712514`, RMSE `0.044207251`. The runner exited with its expected
+diagnostic-failure status. A token match at position zero does not qualify as a
+correctness pass.
+
+Captured vectors and token files are retained under
+`/private/tmp/q35-riscv32-probe-20261204/full-run-diagnostic/` as
+`position0-layer31.bin`, `position0-token.txt`, `position1-layer31.bin`, and
+`position1-token.txt`. TTSim reported `1,792,300,000` simulated instructions
+over `13,199.1` simulated seconds (`135.8 KHz`); this is not decode
+tokens/sec. This is a simulator diagnostic, not a Haiku SDK package or
+physical P100A run. No Pioneer hardware was accessed; load/prompt/decode
+timings, two valid warm outputs, 100 tokens/sec, clean unload, and 27B
+preservation remain unverified. Next rewrite work should trace the first
+same-input layer divergence and investigate why the current warm-token
+reference is `89598` while the simulator selected `1850`.
+
 ## Warm replay and dense-attention diagnosis
 
 The 428-step two-position graph completed on one exploratory 120-worker TTSim
