@@ -16,10 +16,12 @@ benchmark, driver swap, or power action occurred.
 Inspection of the exact TTSim image's RV32 disassembly for
 `DataflowDeltaUpdatePanel` shows separate `fmul.s` and `fadd.s` instructions
 for the recurrent prediction and readout accumulations; it contains no
-`fmadd.s`. Fused multiply-add contraction in this worker therefore does not
-explain the small first warm mismatch at layer 5 (`8.18222761e-05` maximum).
-This only rules out contraction in that compiled helper; it does not establish
-full recurrent-layer equivalence. The mismatch remains unresolved.
+`fmadd.s`. A follow-up source audit found that llama.cpp's ARM reference GDN
+uses `ggml_vec_dot_f32` and `ggml_vec_mad_f32`; its ARM SIMD paths use fused
+multiply-add and parallel vector reductions. The differing accumulation order
+is therefore a plausible source of the small first warm mismatch at layer 5
+(`8.18222761e-05` maximum). This model-specific hypothesis has not yet been
+tested, and the mismatch remains unresolved.
 
 ## Layer 7 activation threshold trace (2026-12-05)
 
