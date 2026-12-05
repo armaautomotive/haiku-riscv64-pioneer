@@ -46,7 +46,9 @@ changed the gated-context comparison (maximum absolute error remained
 dot-accumulator precision are not the cause; the remaining candidates are
 F16 accumulator/reduction semantics, row/state alignment, and the single K
 rounding difference. This sweep is diagnostic only and does not qualify the
-attention worker.
+attention worker. A separate candidate that rounded the softmax factors to
+F16 before the online value update made the comparison worse (maximum error
+`0.000549376`, RMSE `2.3152e-05`) and was rejected.
 
 These results are offline simulator checks only. No two valid warm Pioneer
 outputs, physical decode rate of 100 tokens/sec, separate model-load/prompt/
