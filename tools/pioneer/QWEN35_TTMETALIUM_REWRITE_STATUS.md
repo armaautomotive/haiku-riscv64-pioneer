@@ -3610,11 +3610,19 @@ focused row check matched 2,417/4,096 gated context values with maximum error
 comparison, not an end-to-end token match.
 
 The flash score helper is compiled into a separate dispatch object so the
-linker places it in the resident image's dispatch region. GCC 16 RV32 compile
-and link checks succeed, and the helper lands in `.dispatch`; the current
-experimental link still has `.text=0xed6c`, exceeding the production
-`0xe000` primary-code limit by `0xd6c` bytes. The image is therefore not ready
-for the recorded full-layer TTSim replay. The focused flash decode suite passes,
-including 120-worker producer/reducer, full-layer aggregate, and fail-closed
-image/fixture checks. No Pioneer hardware was accessed. Two warm valid outputs,
-decode throughput, clean unload, and the 100 tokens/s target remain unverified.
+linker places it in the resident image's dispatch region. An initial manual
+`-mno-relax` size probe produced `.text=0xed6c`, above the `0xe000` limit.
+The compact builder now compiles and links with RISC-V relaxation enabled, and
+accepts the resulting direct `jal` calls in its call audit. Running the full
+builder with GCC 16 and the test Haiku-header stubs passes its symbol,
+instruction, and stack-envelope checks: `.text=51,736` bytes and
+`.dispatch=37,648` bytes, both within their fixed linker regions. The actual
+configured Haiku cross-toolchain/SDK is not present in this workspace, so this
+is a GCC 16 target-toolchain build with stubs, not a Haiku SDK build.
+
+The focused flash decode suite passes, including 120-worker producer/reducer,
+full-layer aggregate, and fail-closed image/fixture checks. A full 32-layer,
+428-step TTSim two-decode replay is now active against saved model references;
+it has not produced final outputs yet. No Pioneer hardware was accessed. Two
+verified warm outputs, decode throughput, clean unload, and the 100 tokens/s
+target remain unverified.

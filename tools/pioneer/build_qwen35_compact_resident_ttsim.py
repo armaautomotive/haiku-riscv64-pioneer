@@ -63,7 +63,7 @@ def main():
              '-fno-rtti -fno-stack-protector -fno-pic -fno-pie -fno-builtin '
              '-ffp-contract=off -ffunction-sections -fdata-sections -fno-unwind-tables '
              '-fno-asynchronous-unwind-tables -fstack-usage -msmall-data-limit=0 '
-             '-mno-relax -march=rv32imf_zicsr -mabi=ilp32').split()
+             '-mrelax -march=rv32imf_zicsr -mabi=ilp32').split()
     if args.stack_callgraph:
         flags.append('-fcallgraph-info=su')
     defines = ('PIONEER_QWEN35_DEVICE_DISPATCH PIONEER_QWEN35_RECOVERY_COMPILE_ONLY '
@@ -98,14 +98,14 @@ def main():
     start = ('blackhole_qwen35_dataflow_service_start.S' if args.qualification
              else 'blackhole_qwen35_resident_service_start.S')
     start_object = 'qualification-start.o' if args.qualification else 'resident-start.o'
-    subprocess.run([str(cross) + '-as', '-march=rv32imf_zicsr', '-mabi=ilp32', '-mno-relax',
+    subprocess.run([str(cross) + '-as', '-march=rv32imf_zicsr', '-mabi=ilp32', '-mrelax',
                     str(root / start), '-o', str(args.output / start_object)], check=True)
     objects = [start_object, 'service.o', 'flash-service.o', 'memory.o', 'device-stream.o', 'device-barrier.o',
                'device-graph.o', 'shared-roles.o']
     if not args.qualification:
         objects.append('resident-service-entry.o')
     elf = args.output / 'service.elf'
-    subprocess.run([str(cross) + '-ld', '-m', 'elf32lriscv', '--no-relax', '--gc-sections',
+    subprocess.run([str(cross) + '-ld', '-m', 'elf32lriscv', '--relax', '--gc-sections',
                     '-u', 'PioneerQwen35DeviceGraphRun', '-T',
                     str(root / 'blackhole_qwen35_compact_resident_ttsim.ld'),
                     *[str(args.output / name) for name in objects], '-Map', str(args.output / 'service.map'),
@@ -122,7 +122,7 @@ def main():
     main_name = 'qwen35_dataflow_service_main' if args.qualification else 'qwen35_resident_graph_service_main'
     for name in (main_name, 'qwen35_graph_run_descriptor',
                  'qwen35_shared_compute_coordinate', 'TraceProjection', 'MatrixPanel'):
-        if not re.search(r'jalr[^\n]*' + re.escape(name), disassembly):
+        if not re.search(r'(?:jal|jalr)[^\n]*' + re.escape(name), disassembly):
             raise RuntimeError('missing call in compact image: ' + name)
     images = {}
     for section in ('boot', 'text', 'dispatch'):

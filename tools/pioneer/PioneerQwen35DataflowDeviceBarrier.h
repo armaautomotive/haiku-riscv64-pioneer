@@ -193,7 +193,7 @@ public:
 				unsafe=true;return DataflowBarrierUnsafe;
 			}
 			failed=release.word[5]!=0;firstFailure=release.word[5];
-			firstFailureCore=failed?release.word[6]:DataflowBarrierWorkers;
+			firstFailureCore=failed?release.word[6]:unsigned(DataflowBarrierWorkers);
 			if (!ReleaseChildren()) { unsafe=true;return DataflowBarrierUnsafe; }
 			active=false;done=true;return failed?DataflowBarrierFailed:DataflowBarrierPassed;
 		}
