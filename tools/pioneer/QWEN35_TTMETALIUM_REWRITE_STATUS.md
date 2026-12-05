@@ -17,8 +17,9 @@ derived packed K/V state, the isolated full layer-3 output still fails
 (`2507/2560` values, max absolute error `0.00258238614`, RMSE `0.000715134`).
 An isolated attention-context run with that same CPU-derived K/V state also
 fails (`355/4096` values, max absolute error `0.000427827239`, RMSE
-`2.2150e-05`). This leaves a dense-attention numerical mismatch after the
-state substitution.
+`2.2150e-05`). The attention-only residual output also fails against the CPU
+trace (`2312/2560`, max absolute error `0.000575274229`, RMSE
+`0.000155835`).
 
 The focused 120-worker projection fixtures now account for paired K/V work:
 60 workers write the key workspace and 60 write the value workspace. Their
@@ -26,8 +27,12 @@ record and layout audits pass. Against the fresh CPU trace and exact layer-2
 input, Q projection matches 8,192 values within `6.67572021e-06`; key matches
 1,024 values within `2.86102295e-06`; value matches 1,024 values within
 `1.43051147e-06`. Fused attention RMS/save is bit exact across 2,560 values.
-The attention-context and end-to-end layer-3 mismatches remain, so the full
-attention layer is not verified.
+A separate attention output-projection fixture injected the exact 4,096-value
+TTSim context into its input; all 2,560 output values match the CPU oracle
+within `2.38418579e-07`. This verifies the output matrix path for that input and
+narrows the remaining mismatch to context generation (query/key normalization,
+rotary, score, or softmax); those operations are not yet individually
+verified. The full attention layer remains incorrect.
 
 These results are offline simulator checks only. No two valid warm Pioneer
 outputs, physical decode rate of 100 tokens/sec, separate model-load/prompt/

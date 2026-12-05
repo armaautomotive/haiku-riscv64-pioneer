@@ -51,7 +51,7 @@ static bool Mark(const std::string& path) {
 }
 int main(int argc,char** argv) {
     (void)&q35_slice_handoff_fixture_main;
-    if (argc<4 || argc>6) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--attention-context|--attention-norm|--query-projection|--key-projection|--value-projection]\n",argv[0]);return 2;}
+    if (argc<4 || argc>6) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--attention-context|--attention-norm|--query-projection|--key-projection|--value-projection|--attention-output-projection]\n",argv[0]);return 2;}
     bool warm=false,attentionOnly=false,attentionContext=false,attentionNorm=false;unsigned projection=0;
     for (int i=4;i<argc;i++) {
         if (!std::strcmp(argv[i],"--warm-state") && !warm) warm=true;
@@ -61,6 +61,7 @@ int main(int argc,char** argv) {
         else if (!std::strcmp(argv[i],"--query-projection") && !projection) projection=1;
         else if (!std::strcmp(argv[i],"--key-projection") && !projection) projection=2;
         else if (!std::strcmp(argv[i],"--value-projection") && !projection) projection=3;
+        else if (!std::strcmp(argv[i],"--attention-output-projection") && !projection) projection=4;
         else return 2;
     }
     if (unsigned(attentionOnly)+unsigned(attentionContext)+unsigned(attentionNorm)+unsigned(projection!=0)>1) return 2;
@@ -97,23 +98,27 @@ int main(int argc,char** argv) {
 #endif
     }
     if (projection) {
-        const unsigned wantedRows=projection==1?8192U:1024U;
+        const unsigned layerStart=start;
+        const unsigned wantedRows=projection==1?8192U:projection==4?Hidden:1024U;
         // The paired K/V step uses different workspace shapes on its two
         // worker groups; distinguish them by the recorded output rowspace.
-        const unsigned wantedSpaceRows=projection==2?DeltaInner:projection==3?Ffn:0U;
+        const unsigned wantedSpaceRows=projection==2?DeltaInner
+            :projection==3 || projection==4?Ffn:0U;
+        const unsigned wantedInputs=projection==4?DeltaInner:Hidden;
         bool found=false;
         for (unsigned core=0;core<DataflowCoreCount && !found;core++) {
-            const uint64_t offset=(uint64_t(core)*DataflowGraphDecodeSteps+start)*sizeof(DataflowStreamRecord);
+            const uint64_t offset=(uint64_t(core)*DataflowGraphDecodeSteps+layerStart)*sizeof(DataflowStreamRecord);
             if (fseeko(input,off_t(offset),SEEK_SET)) return 1;
-            for (unsigned step=start;step<DataflowGraphDecodeSteps;step++) {
+            for (unsigned step=layerStart;step<DataflowGraphDecodeSteps;step++) {
                 DataflowStreamRecord record{};
                 if (std::fread(&record,1,sizeof(record),input)!=sizeof(record)
                     || !DataflowStreamRecordStructureValid(record,descriptors[core].binding.epoch,step+1,core)) return 1;
                 if (record.header[5]!=DataflowProgramMagic) continue;
                 DataflowCoreInvocation invocation{};DataflowDynamicRead(record,invocation);
                 if (!invocation.Valid()) return 1;
-                if (invocation.outputRows==wantedRows
+                if (invocation.outputRows==wantedRows && invocation.inputs==wantedInputs
                     && (!wantedSpaceRows || invocation.output.rows==wantedSpaceRows)) {
+                    if (projection==4) start=step;
                     finish=step+1;found=true;break;
                 }
             }
@@ -133,7 +138,12 @@ int main(int argc,char** argv) {
                 || !DataflowStreamRecordStructureValid(record,descriptors[core].binding.epoch,start+step+1,core)) return 1;
             if (!step || (step+1==executed && !attentionContext && !projection)) {
                 RowSpace activation{};
-                if (!step && record.header[5]==DataflowResidualMagic) {
+                if (!step && projection==4 && record.header[5]==DataflowProgramMagic) {
+                    DataflowCoreInvocation invocation{};DataflowDynamicRead(record,invocation);
+                    if (!invocation.Valid() || invocation.inputs!=DeltaInner
+                        || invocation.outputRows!=Hidden) return 1;
+                    activation=invocation.input;
+                } else if (!step && record.header[5]==DataflowResidualMagic) {
                     DataflowResidualInvocation invocation{};DataflowDynamicRead(record,invocation);
                     if (!invocation.Valid() || invocation.mode!=DataflowResidualSave) return 1;
                     activation=invocation.activation;
@@ -166,9 +176,11 @@ int main(int argc,char** argv) {
             if (projection && step+1==executed) {
                 DataflowCoreInvocation invocation{};DataflowDynamicRead(record,invocation);
                 if (!invocation.Valid()) return 1;
-                const unsigned wantedRows=projection==1?8192U:1024U;
-                const unsigned wantedSpaceRows=projection==2?DeltaInner:projection==3?Ffn:0U;
-                if (invocation.outputRows==wantedRows
+                const unsigned wantedRows=projection==1?8192U:projection==4?Hidden:1024U;
+                const unsigned wantedSpaceRows=projection==2?DeltaInner
+                    :projection==3 || projection==4?Ffn:0U;
+                const unsigned wantedInputs=projection==4?DeltaInner:Hidden;
+                if (invocation.outputRows==wantedRows && invocation.inputs==wantedInputs
                     && (!wantedSpaceRows || invocation.output.rows==wantedSpaceRows)) {
                     if (!expectedOutput.count) expectedOutput=invocation.output;
                     else if (!DataflowRowSpaceMatches(expectedOutput,invocation.output)) return 1;
@@ -224,7 +236,8 @@ int main(int argc,char** argv) {
         || !EmitSpace(newLayout,'I',expectedInput)
         || (attentionContext?!EmitOutputPrefix(newLayout,expectedOutput,DeltaInner)
             :attentionNorm?!EmitOutputPrefix(newLayout,expectedOutput,Hidden)
-            :projection?!EmitOutputPrefix(newLayout,expectedOutput,projection==1?8192:1024)
+            :projection?!EmitOutputPrefix(newLayout,expectedOutput,
+                projection==1?8192:projection==4?Hidden:1024)
             :!EmitSpace(newLayout,'O',expectedOutput))
         || (!warm && (Dense(layer) ? (historyRead.count || stateRead.count)
                          : (!EmitZeroSpace(newLayout,historyRead) || !EmitZeroSpace(newLayout,stateRead)))
@@ -246,7 +259,8 @@ int main(int argc,char** argv) {
     if (attentionContext && !Mark(output+"/attention-context.marker")) return 1;
     if (attentionNorm && !Mark(output+"/attention-norm.marker")) return 1;
     if (projection && !Mark(output+(projection==1?"/query-projection.marker"
-        :projection==2?"/key-projection.marker":"/value-projection.marker"))) return 1;
+        :projection==2?"/key-projection.marker"
+        :projection==3?"/value-projection.marker":"/attention-output-projection.marker"))) return 1;
     for (const char* marker:{"fused-rms-save.marker","dense-kv-pair.marker"}) {
         const std::string path=source+"/"+marker;
         if (access(path.c_str(),F_OK)==0 && !Mark(output+"/"+marker)) return 1;

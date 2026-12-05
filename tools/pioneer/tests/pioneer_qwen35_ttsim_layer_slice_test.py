@@ -28,8 +28,10 @@ norm_only = (sliced / 'attention-norm.marker').is_file()
 assert not (context_only and norm_only)
 projection_markers = [name for name in ('query', 'key', 'value')
                       if (sliced / f'{name}-projection.marker').is_file()]
-assert len(projection_markers) <= 1
-projection = projection_markers[0] if projection_markers else None
+attention_output_projection = (sliced / 'attention-output-projection.marker').is_file()
+assert len(projection_markers) + int(attention_output_projection) <= 1
+projection = (projection_markers[0] if projection_markers else
+              'attention-output' if attention_output_projection else None)
 stateless = (sliced / 'warm-stateless.marker').is_file()
 assert stateless == bool(warm and (projection or norm_only))
 for name in ('weights.bin', 'templates.bin', 'command.bin'):
@@ -46,7 +48,8 @@ for kind in ('I', 'O'):
         assert 0 <= bank < 7 and bank not in banks and first == next_row
         assert address % 4096 == 0 and rows > 0 and rows % 16 == 0
         banks.add(bank); next_row += rows
-    output_rows = (8192 if projection == 'query' else 1024 if projection
+    output_rows = (8192 if projection == 'query' else 2560 if projection == 'attention-output'
+                   else 1024 if projection
                    else 4096 if context_only else 2560 if norm_only else 9216)
     assert next_row == (output_rows if kind == 'O' else 9216)
     layouts[kind] = parts
@@ -79,7 +82,12 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
             struct.pack_into('<I', before, 12, step + 1)
             assert before == after
             if step == 0:
-                if (source / 'fused-rms-save.marker').is_file():
+                if projection == 'attention-output':
+                    header = struct.unpack_from('<16I', after)
+                    magic, version, actual_core, _, inputs, result_rows = struct.unpack_from('<6I', after, 64)
+                    assert (header[5], magic, version, actual_core, inputs, result_rows) == (0x31504635, 0x31504635, 4, core, 4096, 2560)
+                    assert row_space(after, 78)[3] == layouts['I']
+                elif (source / 'fused-rms-save.marker').is_file():
                     header = struct.unpack_from('<16I', after)
                     magic, version, actual_core = struct.unpack_from('<3I', after, 64)
                     assert (header[5], magic, version, actual_core) == (0x31534635, 0x31534635, 1, core)
@@ -90,13 +98,15 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                 if projection:
                     header = struct.unpack_from('<16I', after)
                     magic, version, actual_core, _, _, result_rows = struct.unpack_from('<6I', after, 64)
-                    expected_rows = 8192 if projection == 'query' else 1024
+                    expected_rows = 8192 if projection == 'query' else 2560 if projection == 'attention-output' else 1024
                     assert (header[5], magic, actual_core, result_rows) == (0x31504635, 0x31504635, core, expected_rows)
                     rows, row_bytes, unit, parts = row_space(after, 110)
                     if projection == 'key' and rows != 4096:
                         continue
                     if projection == 'value' and rows != 9216:
                         continue
+                    if projection == 'attention-output':
+                        assert rows == 9216
                     assert rows >= expected_rows and (row_bytes, unit) == (4, 16)
                     cropped = []
                     for bank, address, first, count_rows in parts:

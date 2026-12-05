@@ -636,6 +636,8 @@ def main():
                         help='compare 32 scalar projection rows for an isolated simulator-only layer slice')
     parser.add_argument('--recorded-kv-projection-output', action='store_true',
                         help='compare 1024 key/value projection rows for an isolated simulator-only slice')
+    parser.add_argument('--recorded-context-projection-output', action='store_true',
+                        help='compare 2560 attention output-projection rows from an injected 4096-row context')
     parser.add_argument('--recorded-prefix-snapshots', type=Path,
                         help='save simulator-only model layer boundaries to a new directory')
     parser.add_argument('--recorded-warm-snapshots', type=Path,
@@ -702,6 +704,8 @@ def main():
                 parser.error(f'{label} token ID is outside the model vocabulary')
     layer_slice = bool(args.recorded_layer_fixture
                        and (args.recorded_layer_fixture / 'layer-slice.marker').is_file())
+    context_projection_slice = bool(layer_slice and
+                                    (args.recorded_layer_fixture / 'attention-output-projection.marker').is_file())
     warm_slice = bool(layer_slice and (args.recorded_layer_fixture / 'warm-layer.marker').is_file())
     warm_stateless = bool(warm_slice and (args.recorded_layer_fixture / 'warm-stateless.marker').is_file())
     if (warm_slice and not warm_stateless) != bool(args.recorded_warm_layer_state):
@@ -711,11 +715,15 @@ def main():
     if layer_slice and (args.recorded_token_reference or args.recorded_warm_layer_reference):
         parser.error('isolated layer replay does not generate tokens')
     if (args.recorded_wide_output or args.recorded_qkv_output or args.recorded_z_output or args.recorded_rms_output
-            or args.recorded_scalar_output or args.recorded_kv_projection_output) and not layer_slice:
+            or args.recorded_scalar_output or args.recorded_kv_projection_output
+            or args.recorded_context_projection_output) and not layer_slice:
         parser.error('wide output requires an isolated simulator-only layer slice')
     if sum((args.recorded_wide_output, args.recorded_qkv_output, args.recorded_z_output, args.recorded_rms_output,
-            args.recorded_scalar_output, args.recorded_kv_projection_output)) > 1:
+            args.recorded_scalar_output, args.recorded_kv_projection_output,
+            args.recorded_context_projection_output)) > 1:
         parser.error('only one isolated output width may be selected')
+    if context_projection_slice != args.recorded_context_projection_output:
+        parser.error('attention output projection requires its marked context-projection fixture and output mode')
     if args.recorded_export_actual and (not args.recorded_layer_fixture or args.recorded_warm_layer_reference
                                         or args.recorded_export_actual.exists()
                                         or args.recorded_export_actual.is_symlink()):
@@ -1202,8 +1210,9 @@ def main():
                         at += count
             if layer_slice:
                 values = args.recorded_layer_input.read_bytes()
-                if len(values) != 2560 * 4:
-                    raise ValueError('isolated layer input must contain 2560 floats')
+                input_rows = 4096 if context_projection_slice else 2560
+                if len(values) != input_rows * 4:
+                    raise ValueError(f'isolated layer input must contain {input_rows} floats')
                 if any(not math.isfinite(value) for (value,) in struct.iter_unpack('<f', values)):
                     raise ValueError('isolated layer input must be finite')
                 accepted_zeros = validate_isolated_zero_ranges(zeros, weights, streams, inputs, outputs, decode_steps)
@@ -1221,7 +1230,7 @@ def main():
                             or address < 0x04000000 or address + rows * 4 > 0xc4000000):
                         raise ValueError('invalid isolated layer input layout')
                     input_banks.add(bank)
-                    count = min(rows, max(0, 2560 - first))
+                    count = min(rows, max(0, input_rows - first))
                     if count:
                         write_bank(bank, address, values[first * 4:(first + count) * 4])
                     next_input += rows
@@ -1369,7 +1378,8 @@ def main():
                         result[first * 4:(first + count) * 4] = read_bank(bank, address, count * 4)
                     next_row += rows
                 if next_row != (output_rows if args.recorded_rms_output or args.recorded_z_output or args.recorded_qkv_output
-                                or args.recorded_scalar_output or args.recorded_kv_projection_output else 9216):
+                                or args.recorded_scalar_output or args.recorded_kv_projection_output
+                                or args.recorded_context_projection_output else 9216):
                     raise ValueError('incomplete recorded output layout')
                 if snapshot_dir:
                     if snapshot_index != len(snapshot_points):
