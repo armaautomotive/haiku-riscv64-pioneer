@@ -1,5 +1,43 @@
 # Latest offline checks, 2026-12-05
 
+## Exact simulator-state warm audit (2026-12-05)
+
+A fresh two-position 428-step TTSim replay exported the full first-position
+state only after its worker audit: 24 recurrent H/D pairs plus all 8 dense
+K/V states. The 392-entry state destination map was regenerated from the
+current fixture; command/templates/records/weights hashes match the pinned
+combined fixture, and the map SHA-256 is
+`75ee2a19c50a39fac9de034f103b9fe236fbbd36fbbc859c97d3871b8b6f6c83`.
+
+Position zero selected reference token `261`, but its final hidden tensor
+still differs from the independent CPU trace at 2,558/2,560 values (max
+absolute error `0.370739102`). Warm position one selected `1850` rather than
+the reference trace's `89598`; its final tensor differs from that independent
+trace at 2,558/2,560 values (max `0.162712514`). Neither full decode is a
+numerical pass.
+
+A separate state-aware CPU boundary audit then injected the simulator's
+captured first-position recurrent and K/V state while feeding each exact
+simulator warm activation into the next CPU layer. This continuation also
+selected token `1850`, matching the simulator token. Layer 31's final hidden
+comparison passed the layer tolerance (max absolute error `1.71661377e-05`),
+but intermediate layer checks failed at layers 5, 8, 11, 12, 17, 19, and 30.
+The first failure is layer 5 (`861/2560`, max `8.18222761e-05`); layer 8 is
+`2394/2560`, max `0.00129111111`; layer 11 is `2424/2560`, max `0.00144949555`;
+layer 12 is `2482/2560`, max `0.0020251181`; layer 17 is `2381/2560`, max
+`0.000818528235`; layer 19 is `368/2560`, max `5.65797091e-05`; layer 30 is
+`1942/2560`, max `0.00057220459`. The state-aware report is still FAIL even
+though the final token matches. This narrows the warm issue to layer-boundary
+math/state behavior rather than a missing simulator prior state.
+
+Artifacts are under `/private/tmp/q35-riscv32-probe-20261204/`:
+`full-run-state-first/`, `full-run-state-prefix/`,
+`full-run-state-warm/`, `full-run-state-diagnostic/`, and
+`warm-state-aware-oracle-current/summary.json`. These are exploratory TTSim
+and CPU-oracle diagnostics, not physical P100A evidence. No load/prompt/decode
+hardware timing, 100 tokens/sec result, clean hardware unload, or 27B
+preservation check is established here.
+
 ## Two-position full TTSim replay diagnostic (2026-12-05, latest)
 
 The full 428-step, two-position replay completed in one 120-worker simulated
