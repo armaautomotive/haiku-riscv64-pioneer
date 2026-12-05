@@ -17,7 +17,7 @@ old_config = [tuple(map(int, x[1:])) for x in old if x[0] == 'C']
 new_config = [tuple(map(int, x[1:])) for x in new if x[0] == 'C']
 assert len(old_config) == len(new_config) == 1 and old_config[0][3] == 1
 count = old_config[0][2]
-assert count in (500, 524, 532)
+assert count in (428, 436, 500, 524, 532)
 assert new_config[0][0] == layer + 1 and new_config[0][3] == 0
 executed, records = new_config[0][1:3]
 assert 1 <= executed < count and records == executed + 1 and start + executed <= count
@@ -32,6 +32,8 @@ stateless = (sliced / 'warm-stateless.marker').is_file()
 assert stateless == bool(warm and projection)
 for name in ('weights.bin', 'templates.bin', 'command.bin'):
     assert os.path.samefile(source / name, sliced / name)
+for name in ('fused-rms-save.marker', 'dense-kv-pair.marker', 'flash-hybrid.marker', 'ffn-pair.marker'):
+    assert (sliced / name).is_file() == (source / name).is_file()
 for kind in ('W', 'S'):
     assert [x for x in old if x[0] == kind] == [x for x in new if x[0] == kind]
 layouts = {}
@@ -74,7 +76,13 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
             struct.pack_into('<I', before, 12, step + 1)
             assert before == after
             if step == 0:
-                assert residual_space(after, 1, core) == layouts['I']
+                if (source / 'fused-rms-save.marker').is_file():
+                    header = struct.unpack_from('<16I', after)
+                    magic, version, actual_core = struct.unpack_from('<3I', after, 64)
+                    assert (header[5], magic, version, actual_core) == (0x31534635, 0x31534635, 1, core)
+                    assert row_space(after, 26)[3] == layouts['I']
+                else:
+                    assert residual_space(after, 1, core) == layouts['I']
             if step + 1 == executed:
                 if projection:
                     header = struct.unpack_from('<16I', after)

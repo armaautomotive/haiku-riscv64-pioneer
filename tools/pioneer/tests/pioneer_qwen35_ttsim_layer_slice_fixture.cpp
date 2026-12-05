@@ -112,12 +112,27 @@ int main(int argc,char** argv) {
             if (std::fread(&record,1,sizeof(record),input)!=sizeof(record)
                 || !DataflowStreamRecordStructureValid(record,descriptors[core].binding.epoch,start+step+1,core)) return 1;
             if (!step || (step+1==executed && !attentionContext && !projection)) {
-                if (record.header[5]!=DataflowResidualMagic) return 1;
-                DataflowResidualInvocation invocation{};DataflowDynamicRead(record,invocation);
-                if (!invocation.Valid() || invocation.mode!=(!step?DataflowResidualSave:DataflowResidualAdd)) return 1;
+                RowSpace activation{};
+                if (!step && record.header[5]==DataflowResidualMagic) {
+                    DataflowResidualInvocation invocation{};DataflowDynamicRead(record,invocation);
+                    if (!invocation.Valid() || invocation.mode!=DataflowResidualSave) return 1;
+                    activation=invocation.activation;
+                }
+#ifdef PIONEER_QWEN35_FUSED_RMS_SAVE_COMPILE_ONLY
+                else if (!step && record.header[5]==DataflowRmsSaveMagic) {
+                    DataflowRmsSaveInvocation invocation{};DataflowDynamicRead(record,invocation);
+                    if (!invocation.Valid()) return 1;
+                    activation=invocation.residual.activation;
+                }
+#endif
+                else if (step+1==executed && record.header[5]==DataflowResidualMagic) {
+                    DataflowResidualInvocation invocation{};DataflowDynamicRead(record,invocation);
+                    if (!invocation.Valid() || invocation.mode!=DataflowResidualAdd) return 1;
+                    activation=invocation.activation;
+                } else return 1;
                 RowSpace& expected=!step?expectedInput:expectedOutput;
-                if (!core) expected=invocation.activation;
-                else if (!DataflowRowSpaceMatches(expected,invocation.activation)) return 1;
+                if (!core) expected=activation;
+                else if (!DataflowRowSpaceMatches(expected,activation)) return 1;
             }
 #ifdef PIONEER_QWEN35_FLASH_DECODE_COMPILE_ONLY
             if (attentionContext && step+1==executed) {
@@ -198,6 +213,10 @@ int main(int argc,char** argv) {
     if (attentionContext && !Mark(output+"/attention-context.marker")) return 1;
     if (projection && !Mark(output+(projection==1?"/query-projection.marker"
         :projection==2?"/key-projection.marker":"/value-projection.marker"))) return 1;
+    for (const char* marker:{"fused-rms-save.marker","dense-kv-pair.marker"}) {
+        const std::string path=source+"/"+marker;
+        if (access(path.c_str(),F_OK)==0 && !Mark(output+"/"+marker)) return 1;
+    }
 #ifdef PIONEER_QWEN35_FLASH_DECODE_COMPILE_ONLY
     if (!Mark(output+"/flash-hybrid.marker")) return 1;
 #endif

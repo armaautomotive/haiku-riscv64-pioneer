@@ -7,6 +7,7 @@
 #include "../PioneerQwen35DataflowDenseAttentionPartial.h"
 
 #include <assert.h>
+#include <cmath>
 #include <cstring>
 
 using namespace PioneerQwen35;
@@ -32,11 +33,11 @@ static void CpuFlashF16Reference(float* sums,const float* query,
 	float old=0,current=1;
 	if (denominator==0) maximum=score;
 	else if (score>maximum) {
-		old=PioneerQ38PrepareNegativeExp(maximum-score);
+		old=std::exp(maximum-score);
 		maximum=score;
 	} else {
 		old=1;
-		current=PioneerQ38PrepareNegativeExp(score-maximum);
+		current=std::exp(score-maximum);
 	}
 	for (unsigned lane=0;lane<DenseHeadWidth;lane++) {
 		const float scaled=denominator==0?0.0f:CpuFlashHalf(old*sums[lane]);

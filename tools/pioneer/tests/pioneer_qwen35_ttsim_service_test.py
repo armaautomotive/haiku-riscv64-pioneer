@@ -310,7 +310,7 @@ def standalone_position_one_command(initial):
     trigger, epoch, first, count = words[2:6]
     marker = 0x40000000 | trigger
     if (words[:2] != [0x31444335, 1] or not 0 < trigger <= 0x0fffffff or not epoch
-            or not first or count not in (433, 436, 497, 500, 521, 524, 529, 532)
+            or not first or count not in (428, 433, 436, 497, 500, 521, 524, 529, 532)
             or first + count - 1 > 0x0fffffff or not 0 < words[6] <= 1048576
             or words[7] >= 2 or words[8] >= 248320 or words[9] != 0 or any(words[11:16])
             or words[16:] != [epoch, (~epoch) & 0xffffffff, marker, (~marker) & 0xffffffff] * 4):

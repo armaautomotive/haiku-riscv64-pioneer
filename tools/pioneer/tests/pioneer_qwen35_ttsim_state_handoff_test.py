@@ -8,9 +8,9 @@ from pioneer_qwen35_ttsim_service_test import (audit_resident_candidate, residen
     validate_resident_prompt_commands)
 
 
-def command(position):
+def command(position, count=521):
     words = [0] * 32
-    words[:10] = [0x31444335, 1, 1, 22, 1, 521, 1000000, 0, 42, position]
+    words[:10] = [0x31444335, 1, 1, 22, 1, count, 1000000, 0, 42, position]
     value = 2166136261
     for word in words[:10]:
         value = ((value ^ word) * 16777619) & 0xffffffff
@@ -27,8 +27,8 @@ def rejected(function, *args):
     raise AssertionError('invalid simulator handoff accepted')
 
 
-def prompt_command(trigger, epoch, first, position):
-    words = list(struct.unpack('<32I', command(position)))
+def prompt_command(trigger, epoch, first, position, count=521):
+    words = list(struct.unpack('<32I', command(position, count)))
     words[2:5] = [trigger, epoch, first]
     checksum = 2166136261
     for word in words[:10]:
@@ -51,6 +51,8 @@ def main():
     rejected(resident_position_one_command, zero, changed)
     first, second = prompt_command(1, 22, 1, 0), prompt_command(2, 23, 522, 1)
     assert standalone_position_one_command(first) == prompt_command(1, 22, 1, 1)
+    short_graph = prompt_command(3, 24, 1, 0, 428)
+    assert standalone_position_one_command(short_graph) == prompt_command(3, 24, 1, 1, 428)
     rejected(standalone_position_one_command, zero)
     rejected(standalone_position_one_command, first[:-1])
     changed = bytearray(first); changed[-1] ^= 1

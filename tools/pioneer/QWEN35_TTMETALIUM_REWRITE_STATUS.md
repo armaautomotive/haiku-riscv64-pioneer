@@ -2,23 +2,32 @@
 
 ## Warm replay with F16 attention correction (active)
 
-The corrected 428-step graph is running on one exploratory TTSim fleet with
-two decode positions. Position zero selected token `261`, but its final hidden
-comparison against the CPU oracle failed (`2558/2560`, maximum absolute error
-`0.370739102`); the matching token is not a correctness pass. During position
-one, captured layers 0–2 match the saved CPU boundary outputs within
+The corrected 428-step graph remains active on one exploratory TTSim fleet
+with two decode positions. Position zero selected token `261`, but its final
+hidden comparison against the CPU oracle failed (`2558/2560`, maximum absolute
+error `0.370739102`); the matching token is not a correctness pass. During
+position one, captured layers 0–2 match saved CPU boundaries within
 `2.38418579e-07`. The first boundary mismatch is dense layer 3
 (`2489/2560`, max absolute error `0.00274882838`); layers 4–6 also differ.
-These are ordinary boundary comparisons using the saved CPU trace, not
-same-input continuations with this replay's captured prior state. The active
-run has reached warm layer 6 and is still progressing; it has not produced a
-valid two-position result. No hardware has been accessed.
+Those are fixed CPU-boundary comparisons. The current full run has progressed
+through warm layer 12 but has not produced a valid two-position result.
 
-The dense attention math test now covers the production two-token hybrid
-merge: two single-position F16 partials are merged and compared bit-for-bit
-with the pinned CPU F16 online accumulator. The complete dense-shard test
-script passes, including this case. It validates the merge primitive only and
-does not explain or clear the full warm layer-3 mismatch.
+A separate 14-step warm layer-3 TTSim replay used the exact saved CPU
+position-one layer-2 activation and an audit-marked position-zero simulator
+KV capture. It still fails the independent CPU layer output
+(`2507/2560`, maximum absolute error `0.00258240104`). This narrows the first
+warm mismatch to dense layer-3 compute for that input/state; it does not yet
+identify the attention sub-operation. No hardware has been accessed.
+
+The dense attention math test now compares F16 updates against `std::exp` and
+covers the production two-token hybrid merge: two single-position partials
+match the pinned CPU F16 update bit-for-bit. The complete dense-shard test
+script passes. The isolated-layer fixture now understands fused RMS/save
+input records and preserves dense-KV/fused-graph markers; its 428-step warm
+layer-3 fixture passes the independent record/layout audit. The standalone
+position-one command validator now accepts the 428-step decode graph, and its
+120-worker handoff test passes. These checks enable targeted diagnosis but do
+not resolve the numerical mismatch or establish a physical model run.
 
 ## Full simulator replay after attention precision change (2026-12-05)
 
