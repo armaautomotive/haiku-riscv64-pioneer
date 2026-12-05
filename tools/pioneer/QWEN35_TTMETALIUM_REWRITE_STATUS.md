@@ -29,10 +29,14 @@ input, Q projection matches 8,192 values within `6.67572021e-06`; key matches
 `1.43051147e-06`. Fused attention RMS/save is bit exact across 2,560 values.
 A separate attention output-projection fixture injected the exact 4,096-value
 TTSim context into its input; all 2,560 output values match the CPU oracle
-within `2.38418579e-07`. This verifies the output matrix path for that input and
-narrows the remaining mismatch to context generation (query/key normalization,
-rotary, score, or softmax); those operations are not yet individually
-verified. The full attention layer remains incorrect.
+within `2.38418579e-07`. Using the exported position-one KV state, packed V
+matches the CPU trace bit-for-bit and packed K matches 1,023/1,024 F16 values
+(max difference `6.103515625e-05`). An offline replay of the exact query
+normalization weights and position-one RoPE table matches the CPU query-normalized
+and query-rotated traces bit-for-bit across 4,096 values each. The remaining
+context mismatch is therefore in score/softmax/partial reduction or its
+interaction with the one differing packed K value; the full attention layer
+remains incorrect.
 
 These results are offline simulator checks only. No two valid warm Pioneer
 outputs, physical decode rate of 100 tokens/sec, separate model-load/prompt/

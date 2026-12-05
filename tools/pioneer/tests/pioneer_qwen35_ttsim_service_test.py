@@ -624,6 +624,8 @@ def main():
                         help='compare a full recorded decode token with an offline reference')
     parser.add_argument('--recorded-export-actual', type=Path,
                         help='save a single simulated layer output before its reference comparison')
+    parser.add_argument('--recorded-export-warm-kv', type=Path,
+                        help='save the position-one packed K/V state after an isolated warm dense layer')
     parser.add_argument('--recorded-wide-output', action='store_true',
                         help='compare 9216 output rows for an isolated simulator-only layer slice')
     parser.add_argument('--recorded-qkv-output', action='store_true',
@@ -728,6 +730,10 @@ def main():
                                         or args.recorded_export_actual.exists()
                                         or args.recorded_export_actual.is_symlink()):
         parser.error('recorded output export requires one fixture run and a new output path')
+    if args.recorded_export_warm_kv and (not warm_slice or warm_stateless
+                                         or args.recorded_export_warm_kv.exists()
+                                         or args.recorded_export_warm_kv.is_symlink()):
+        parser.error('warm K/V export requires a stateful isolated warm fixture and a new output path')
     if (bool(args.recorded_warm_layer_reference) != bool(args.recorded_warm_token_reference)
             or (args.recorded_warm_layer_reference and not args.recorded_token_reference)):
         parser.error('warm recorded decode requires both warm references and a full decode fixture')
@@ -1346,6 +1352,23 @@ def main():
                                 or words[9:15] != (0x31464735, 1, executed, 120, 0x80000004, 0)
                                 or words[15] != core):
                             raise RuntimeError(f'core {core}: recorded layer failed before {executed} barriers: {words}')
+                if args.recorded_export_warm_kv:
+                    key_groups = [(layer, fragments) for (kind, layer), fragments in warm_groups.items()
+                                  if kind == 'K']
+                    if len(key_groups) != 1 or key_groups[0][0] != layers - 1:
+                        raise ValueError('warm K/V export requires exactly the isolated dense layer state')
+                    payload = bytearray(8 * 512)
+                    layer, fragments = key_groups[0]
+                    for bank, address, first, rows, row_bytes in fragments:
+                        for row in range(rows):
+                            offset = (first + row) * 512
+                            payload[offset:offset + 512] = read_bank(
+                                bank, address + row * row_bytes + 512, 512)
+                    if any(not math.isfinite(value) for (value,) in struct.iter_unpack('<e', payload)):
+                        raise ValueError('warm K/V export contains a non-finite value')
+                    with args.recorded_export_warm_kv.open('xb') as kv_file:
+                        kv_file.write(payload)
+                    print(f'exported packed position-one K/V for layer {layer}; NO HARDWARE', flush=True)
                 if run_number == 0 and state_groups is not None:
                     state_dir = args.recorded_first_state_output
                     state_dir.mkdir()
