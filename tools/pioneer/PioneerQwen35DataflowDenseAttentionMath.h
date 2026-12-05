@@ -86,6 +86,45 @@ inline float DataflowDenseUnpackLane(const uint32_t* packed,unsigned lane)
 	return PioneerAttentionHalf(uint16_t(packed[lane/2]>>((lane&1)*16)));
 }
 
+// Match the pinned CPU's native-F16 QK reduction: four eight-lane half
+// accumulators, eight 32-value blocks, half-rounded FMA and pairwise half
+// reduction before the final float reduction. A scalar float sum changes
+// attention scores enough to perturb the two-position warm context.
+#if defined(PIONEER_QWEN35_EXTERNAL_FLASH_QK_SCORE)
+float DataflowFlashQkScore(const float* query,const uint32_t* key);
+#else
+#if defined(PIONEER_QWEN35_FLASH_QK_SCORE_IMPLEMENTATION)
+float DataflowFlashQkScore(const float* query,const uint32_t* key)
+#else
+inline float DataflowFlashQkScore(const float* query,const uint32_t* key)
+#endif
+{
+	float accumulators[4][8]{};
+	for (unsigned base=0;base<DenseHeadWidth;base+=32)
+		for (unsigned group=0;group<4;group++)
+			for (unsigned lane=0;lane<8;lane++) {
+				const unsigned index=base+group*8+lane;
+				const float q=PioneerAttentionHalf(PioneerAttentionToHalf(query[index]));
+				const float k=DataflowDenseUnpackLane(key,index);
+				accumulators[group][lane]=PioneerAttentionHalf(PioneerAttentionToHalf(
+					PioneerGraphFma(q,k,accumulators[group][lane])));
+			}
+	for (unsigned lane=0;lane<8;lane++) {
+		accumulators[0][lane]=PioneerAttentionHalf(PioneerAttentionToHalf(
+			accumulators[0][lane]+accumulators[2][lane]));
+		accumulators[1][lane]=PioneerAttentionHalf(PioneerAttentionToHalf(
+			accumulators[1][lane]+accumulators[3][lane]));
+		accumulators[0][lane]=PioneerAttentionHalf(PioneerAttentionToHalf(
+			accumulators[0][lane]+accumulators[1][lane]));
+	}
+	const float t0=accumulators[0][0]+accumulators[0][4];
+	const float t1=accumulators[0][1]+accumulators[0][5];
+	const float t2=accumulators[0][2]+accumulators[0][6];
+	const float t3=accumulators[0][3]+accumulators[0][7];
+	return ((t0+t1)+(t2+t3))*0.0625f;
+}
+#endif
+
 struct DataflowDenseAttentionRow {
 	float* sums;
 	float maximum=0,denominator=0;
@@ -96,11 +135,7 @@ struct DataflowDenseAttentionRow {
 	{
 		if (!sums || !query || !key || !value || !count
 			|| first>=DenseHeadWidth || count>DenseHeadWidth-first) return false;
-		float score=0;
-		for (unsigned lane=0;lane<DenseHeadWidth;lane++)
-			score+=PioneerAttentionHalf(PioneerAttentionToHalf(query[lane]))
-				*DataflowDenseUnpackLane(key,lane);
-		score*=0.0625f;
+		const float score=DataflowFlashQkScore(query,key);
 		if (!DataflowDenseFinite(score)) return false;
 		float old=0,current=1;
 		if (denominator==0)
@@ -112,13 +147,17 @@ struct DataflowDenseAttentionRow {
 			old=1;
 			current=PioneerQ38PrepareNegativeExp(score-maximum);
 		}
+		const float oldFactor=f16Accumulator
+			?PioneerAttentionHalf(PioneerAttentionToHalf(old)):old;
+		const float currentFactor=f16Accumulator
+			?PioneerAttentionHalf(PioneerAttentionToHalf(current)):current;
 		for (unsigned lane=first;lane<first+count;lane++) {
 			const float element=DataflowDenseUnpackLane(value,lane);
 			if (!DataflowDenseFinite(element)) return false;
-			float scaled=denominator==0?0.0f:old*sums[lane];
+			float scaled=denominator==0?0.0f:oldFactor*sums[lane];
 			if (f16Accumulator)
 				scaled=PioneerAttentionHalf(PioneerAttentionToHalf(scaled));
-			const float updated=scaled+current*element;
+			const float updated=scaled+currentFactor*element;
 			sums[lane]=f16Accumulator
 				?PioneerAttentionHalf(PioneerAttentionToHalf(updated)):updated;
 		}

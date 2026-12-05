@@ -77,6 +77,7 @@ def main():
         defines.append('PIONEER_QWEN35_TTSIM_UNPROFILED_COMPILE_ONLY')
     includes = ['-I' + str(root), '-I' + str(sdk / 'headers'), '-idirafter', str(sdk / 'headers/posix')]
     files = [('service.o', 'PioneerQwen35DataflowServiceImage.cpp'),
+             ('flash-service.o', 'PioneerQwen35DataflowFlashScore.cpp'),
              ('device-stream.o', 'tests/pioneer_qwen35_dataflow_device_stream_target_probe.cpp'),
              ('device-barrier.o', 'tests/pioneer_qwen35_dataflow_device_barrier_target_probe.cpp'),
              ('device-graph.o', 'PioneerQwen35DataflowDeviceDispatch.cpp'),
@@ -86,6 +87,8 @@ def main():
     for name, source in files:
         extra = (['-DPIONEER_QWEN35_TREE_SETTLEMENT', '-fno-inline-functions-called-once']
                  if name == 'resident-service-entry.o' else [])
+        if name == 'service.o':
+            extra.append('-DPIONEER_QWEN35_EXTERNAL_FLASH_QK_SCORE')
         if args.mixed_optimization and name in ('device-stream.o', 'device-graph.o'):
             extra.append('-O2')
         subprocess.run([str(cross) + '-g++', *flags, *['-D' + item for item in defines],
@@ -97,7 +100,7 @@ def main():
     start_object = 'qualification-start.o' if args.qualification else 'resident-start.o'
     subprocess.run([str(cross) + '-as', '-march=rv32imf_zicsr', '-mabi=ilp32', '-mno-relax',
                     str(root / start), '-o', str(args.output / start_object)], check=True)
-    objects = [start_object, 'service.o', 'memory.o', 'device-stream.o', 'device-barrier.o',
+    objects = [start_object, 'service.o', 'flash-service.o', 'memory.o', 'device-stream.o', 'device-barrier.o',
                'device-graph.o', 'shared-roles.o']
     if not args.qualification:
         objects.append('resident-service-entry.o')

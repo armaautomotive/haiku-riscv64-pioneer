@@ -152,11 +152,13 @@ inline bool DataflowFlashMergeTwoTokenF16(DataflowDenseAttentionRow& destination
 		old=1;
 		current=PioneerQ38PrepareNegativeExp(source.maximum-destination.maximum);
 	}
+	const float oldFactor=PioneerAttentionHalf(PioneerAttentionToHalf(old));
+	const float currentFactor=PioneerAttentionHalf(PioneerAttentionToHalf(current));
 	for (unsigned lane=0;lane<DenseHeadWidth;lane++) {
 		const float scaled=PioneerAttentionHalf(PioneerAttentionToHalf(
-			old*destination.sums[lane]));
+			oldFactor*destination.sums[lane]));
 		const float value=PioneerAttentionHalf(PioneerAttentionToHalf(
-			scaled+current*source.sums[lane]));
+			scaled+currentFactor*source.sums[lane]));
 		destination.sums[lane]=value;
 	}
 	destination.denominator=old+current;

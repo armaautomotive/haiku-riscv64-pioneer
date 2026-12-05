@@ -19,6 +19,31 @@ struct Partial {
 static float Sample(unsigned index,unsigned salt) {
     return float(int((index*17+salt*23)%193)-96)*0.003f;
 }
+static double ReferenceCpuF16Dot(const float* query,const uint32_t* key) {
+    float accumulators[4][8]{};
+    for (unsigned base=0;base<DenseHeadWidth;base+=32)
+        for (unsigned group=0;group<4;group++)
+            for (unsigned lane=0;lane<8;lane++) {
+                const unsigned index=base+group*8+lane;
+                const float q=PioneerAttentionHalf(PioneerAttentionToHalf(query[index]));
+                const float k=DataflowDenseUnpackLane(key,index);
+                accumulators[group][lane]=PioneerAttentionHalf(PioneerAttentionToHalf(
+                    std::fma(q,k,accumulators[group][lane])));
+            }
+    for (unsigned lane=0;lane<8;lane++) {
+        accumulators[0][lane]=PioneerAttentionHalf(PioneerAttentionToHalf(
+            accumulators[0][lane]+accumulators[2][lane]));
+        accumulators[1][lane]=PioneerAttentionHalf(PioneerAttentionToHalf(
+            accumulators[1][lane]+accumulators[3][lane]));
+        accumulators[0][lane]=PioneerAttentionHalf(PioneerAttentionToHalf(
+            accumulators[0][lane]+accumulators[1][lane]));
+    }
+    const float t0=accumulators[0][0]+accumulators[0][4];
+    const float t1=accumulators[0][1]+accumulators[0][5];
+    const float t2=accumulators[0][2]+accumulators[0][6];
+    const float t3=accumulators[0][3]+accumulators[0][7];
+    return (t0+t1)+(t2+t3);
+}
 int main() {
     for (unsigned position:{0U,1U,2U,3U,4U,5U,6U,7U,8U,9U,10U,13U,14U,15U,16U,
         27U,28U,29U,30U,31U,32U,33U,63U,127U,MaxPositions-1}) {
@@ -152,10 +177,9 @@ int main() {
             for (unsigned head=0;head<DenseHeads;head++) {
                 const unsigned kv=head/4;std::vector<double> scores(position+1);double maximum=-1e300;
                 for (unsigned pos=0;pos<=position;pos++) {
-                    const unsigned index=(kv*positions+pos)*words;double dot=0;
-                    for (unsigned lane=0;lane<DenseHeadWidth;lane++)
-                        dot+=double(queries[head][lane])*PioneerAttentionHalf(uint16_t(keys[index+lane/2]>>((lane&1)*16)));
-                    scores[pos]=dot*0.0625;if (scores[pos]>maximum) maximum=scores[pos];
+                    const unsigned index=(kv*positions+pos)*words;
+                    scores[pos]=ReferenceCpuF16Dot(queries[head].data(),keys.data()+index)*0.0625;
+                    if (scores[pos]>maximum) maximum=scores[pos];
                 }
                 double denominator=0;
                 for (unsigned pos=0;pos<=position;pos++) {

@@ -3597,3 +3597,24 @@ stable55 was restored, and it reports generation 2,
 the old guard is backed up. This is not a successful no-reboot recovery and
 does not establish model correctness or performance. Model-file metadata was
 checked, not a fresh full-content hash. No SD cards were used.
+
+### Dense attention CPU F16 arithmetic match (2026-12-05)
+
+An offline replay isolated the warm-context mismatch to dense attention's Q·K
+reduction and softmax value scaling. The pinned ARM CPU path uses four groups
+of eight F16 accumulators, F16-rounded factors, and half-precision accumulation.
+The rewrite now emulates that reduction in `DataflowFlashQkScore` and rounds
+the online softmax factors to F16. Against saved layer-3 CPU/TTSim inputs, the
+focused row check matched 2,417/4,096 gated context values with maximum error
+`5.96046448e-08` and RMSE `1.97990297e-09`. This is an offline numerical
+comparison, not an end-to-end token match.
+
+The flash score helper is compiled into a separate dispatch object so the
+linker places it in the resident image's dispatch region. GCC 16 RV32 compile
+and link checks succeed, and the helper lands in `.dispatch`; the current
+experimental link still has `.text=0xed6c`, exceeding the production
+`0xe000` primary-code limit by `0xd6c` bytes. The image is therefore not ready
+for the recorded full-layer TTSim replay. The focused flash decode suite passes,
+including 120-worker producer/reducer, full-layer aggregate, and fail-closed
+image/fixture checks. No Pioneer hardware was accessed. Two warm valid outputs,
+decode throughput, clean unload, and the 100 tokens/s target remain unverified.

@@ -12,12 +12,14 @@ with tempfile.TemporaryDirectory() as tmp:
     for directory in (image, fixture, roles):
         directory.mkdir()
     (fixture / 'templates.bin').write_bytes(bytes(120 * 512))
+    reference = root / 'layer-reference.bin'
+    reference.write_bytes(bytes(2560 * 4))
     for marker in ('flash-hybrid.marker', 'ttsim-unprofiled.marker', 'activation-sharing.marker', 'delta-shard.marker'):
         (image / marker).touch()
     (fixture / 'flash-hybrid.marker').touch()
     base = [sys.executable, '-B', str(runner), str(root / 'no-library'), str(image), str(roles),
             '--ttsim-unprofiled', '--flash-hybrid', '--recorded-layer-fixture', str(fixture),
-            '--recorded-layer-reference', str(root / 'no-reference')]
+            '--recorded-layer-reference', str(reference)]
     (image / 'profiled-compile-only.marker').touch()
     result = subprocess.run(base, capture_output=True, text=True)
     assert result.returncode and 'profiled compact image is compile-only' in result.stderr
