@@ -11,6 +11,20 @@ rejected the Haiku endpoint as expected, so no host-key checking was relaxed.
 This establishes the preflight gate only. No card access, model load, inference,
 benchmark, driver swap, or power action occurred.
 
+## Current CPU-reference build constraint (2026-12-05)
+
+The current `src/libs/llama.cpp` Qwen3.5 oracle helper was extended to support
+warm-state injection together with layer tracing, and the modified source
+compiled. Its runtime attempt stopped while loading the pinned model because
+the linked host `libllama` was built from the older
+`generated.pioneer/clover/upstream` tree and lacks the current Qwen3.5 metadata.
+The only cached CMake build and compile databases also point at that older
+tree. CMake is not installed on this host; a user-local package install could
+not reach the package index. The mounted Haiku cross-toolchain is available,
+but is not a replacement for a current host reference build. This leaves the
+FMA/rounding diagnosis unverified. No hardware inference or throughput result
+was produced.
+
 ## Delta worker arithmetic code generation (2026-12-05)
 
 Inspection of the exact TTSim image's RV32 disassembly for

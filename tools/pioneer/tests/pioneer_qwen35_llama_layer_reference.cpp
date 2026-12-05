@@ -344,12 +344,15 @@ static bool LoadWarmState(const std::string& dir,Capture& capture,unsigned layer
 }
 int main(int argc,char** argv) {
     if (argc<3) {
-        std::fprintf(stderr,"usage: %s pinned.gguf empty-output-directory [two] [(--replace-layer | --replace-attn-residual | --replace-attn-gated | --replace-ffn-swiglu) N tensor.bin [--trace-layer N | --trace-layer25 | --export-first-kv] | two --replace-first-layers snapshot-directory | two --replace-first-kv layer packed.bin [--replace-layer N tensor.bin] | two --replace-warm-qkv layer directory | two --replace-warm-state layer directory [--replace-layer N tensor.bin] | two --export-warm-state | two --export-first-kv | two --attention-mode f32|f16]\n",argv[0]);return 2;
+        std::fprintf(stderr,"usage: %s pinned.gguf empty-output-directory [two] [(--replace-layer | --replace-attn-residual | --replace-attn-gated | --replace-ffn-swiglu) N tensor.bin [--trace-layer N | --trace-layer25 | --export-first-kv] | two --replace-first-layers snapshot-directory | two --replace-first-kv layer packed.bin [--replace-layer N tensor.bin] | two --replace-warm-qkv layer directory | two --replace-warm-state layer directory [--trace-layer N] [--replace-layer N tensor.bin] | two --export-warm-state | two --export-first-kv | two --attention-mode f32|f16]\n",argv[0]);return 2;
     }
     const bool two=argc>3 && !std::strcmp(argv[3],"two");
-    const bool forceWarmState=two && (argc==7 || argc==10) && !std::strcmp(argv[4],"--replace-warm-state");
-    const bool combinedWarmState=forceWarmState && argc==10 && !std::strcmp(argv[7],"--replace-layer");
-    if (forceWarmState && argc==10 && !combinedWarmState) return 2;
+    const bool forceWarmState=two && (argc==7 || argc==9 || argc==10 || argc==12)
+        && !std::strcmp(argv[4],"--replace-warm-state");
+    const bool combinedWarmState=forceWarmState && (argc==10 || argc==12)
+        && !std::strcmp(argv[7],"--replace-layer");
+    const bool warmStateTrace=forceWarmState && !combinedWarmState && argc==9;
+    if (forceWarmState && (argc==10 || argc==12) && !combinedWarmState) return 2;
     const bool forceFirst=two && argc==6 && !std::strcmp(argv[4],"--replace-first-layers");
     const bool forceFirstKv=two && (argc==7 || argc==10) && !std::strcmp(argv[4],"--replace-first-kv");
     const bool combinedFirstKv=forceFirstKv && argc==10 && !std::strcmp(argv[7],"--replace-layer");
@@ -383,6 +386,12 @@ int main(int argc,char** argv) {
         char* end=nullptr;const unsigned long layer=std::strtoul(argv[5],&end,10);
         if (!argv[5][0] || *end || layer>=32) return 2;
         if (!LoadWarmState(argv[6],replacement,unsigned(layer))) return 1;
+        if (warmStateTrace) {
+            if (std::strcmp(argv[7],"--trace-layer")) return 2;
+            char* traceEnd=nullptr;const unsigned long trace=std::strtoul(argv[8],&traceEnd,10);
+            if (!argv[8][0] || *traceEnd || trace>=32) return 2;
+            replacement.traceLayer=unsigned(trace);
+        }
     }
     if (!forceFirst && (!forceFirstKv || combinedFirstKv) && !forceWarmQkv && (!forceWarmState || combinedWarmState)
         && !alternateAttention && !traceWarmState && !traceFirstKv && argc>option) {
