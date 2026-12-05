@@ -21,6 +21,23 @@ explain the small first warm mismatch at layer 5 (`8.18222761e-05` maximum).
 This only rules out contraction in that compiled helper; it does not establish
 full recurrent-layer equivalence. The mismatch remains unresolved.
 
+## Layer 7 activation threshold trace (2026-12-05)
+
+Two standalone CPU traces were run with layer 6 replaced by either the exact
+simulator activation or the independent CPU activation, then tracing layer 7.
+With the exact simulator layer-6 input, the CPU layer-7 output matches the
+simulator layer-7 output within `8.94069672e-07`. Comparing the two traced
+paths shows the layer-6 hidden input differs by at most `4.76837158e-06`; after
+dense attention RMS normalization the maximum difference is `1.52587891e-05`.
+That small change flips one Q8_K activation in block 8, lane 233, from `-32` to
+`-33` (`0.295303732` versus `0.295304298`). The Q projection then differs by
+up to `9.58204269e-04`, and the layer-7 attention output by `2.16364861e-03`.
+This localizes the large independent-reference layer-7 error to a quantization
+threshold exposed by accumulated upstream rounding; it does not implicate the
+layer-7 worker with an exact matching input. The upstream drift remains
+unresolved. Trace artifacts are under
+`/private/tmp/q35-riscv32-probe-20261204/cpu-p0-{cpurefinput,siminput}-layer6-trace7-current/`.
+
 ## Exact simulator-state warm audit (2026-12-05)
 
 A fresh two-position 428-step TTSim replay exported the full first-position
