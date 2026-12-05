@@ -1,41 +1,37 @@
 # Latest offline checks, 2026-12-05
 
-## Warm replay numerical diagnosis (active)
+## Warm replay and dense-attention diagnosis
 
-The full two-position 428-step graph is still running on the exploratory 120-
-worker TTSim fleet. Its warm position has captured through provisional layer
-24 (last observed simulator progress `0x51350a61`). This is simulator activity
-only; no Pioneer hardware was accessed and it provides no decode TPS result.
+The 428-step two-position graph completed on one exploratory 120-worker TTSim
+fleet. Warm position one selected token `1850`, matching the CPU oracle, but
+the final hidden tensor failed (`2559/2560` values differ; maximum absolute
+error `0.232055187`). A matching token is not a numerical correctness pass.
+The simulator reported `1,887,853,100` instructions over `13,870.8` simulated
+seconds (`136.1 KHz`); this is simulator clock throughput, not decode
+tokens/sec. The image uses temporary GCC16 RV32 tooling and is not a loadable
+Pioneer package. No Pioneer hardware was accessed.
 
-A previous warm-boundary comparison was not a valid continuation comparison:
-its CPU and simulator inputs differed. Treat those earlier boundary mismatch
-counts as superseded. A fresh CPU trace injected the exact saved position-one
-layer-2 activation and the simulator's packed layer-3 position-zero K/V state.
-Comparing its CPU layer-3 output to the active isolated simulator output still
-shows a mismatch across 2,560 values (max absolute error `0.00274882838`,
-RMSE `0.000721240`). This is now a same-input/state diagnostic, but it does not
-identify which layer-3 operation causes the error or establish full-model
-correctness.
+The earlier warm-boundary comparison used different CPU and simulator inputs
+and is superseded. With the exact saved position-one layer-2 input and CPU-
+derived packed K/V state, the isolated full layer-3 output still fails
+(`2507/2560` values, max absolute error `0.00258238614`, RMSE `0.000715134`).
+An isolated attention-context run with that same CPU-derived K/V state also
+fails (`355/4096` values, max absolute error `0.000427827239`, RMSE
+`2.2150e-05`). This leaves a dense-attention numerical mismatch after the
+state substitution.
 
-Two isolated operations passed against the fresh CPU reference on the exact
-saved layer-2 input: fused attention RMS/save output is bit exact across 2,560
-values; Q projection has max absolute error `6.67572021e-06` across 8,192
-values. The isolated attention-context comparison remains nonzero (max
-`0.000427827239`, RMSE `2.2150e-05`), and the comparison CPU state differs in
-12 of 2,048 unpacked F16 K/V values from the independent first-position CPU
-control (max `6.103515625e-05`). These checks narrow the remaining issue but do
-not yet pass the dense attention layer as a whole. The key/value projection
-fixture is not currently extractable because the invocation output rowspace
-varies by core; no K/V projection pass is claimed.
+The focused 120-worker projection fixtures now account for paired K/V work:
+60 workers write the key workspace and 60 write the value workspace. Their
+record and layout audits pass. Against the fresh CPU trace and exact layer-2
+input, Q projection matches 8,192 values within `6.67572021e-06`; key matches
+1,024 values within `2.86102295e-06`; value matches 1,024 values within
+`1.43051147e-06`. Fused attention RMS/save is bit exact across 2,560 values.
+The attention-context and end-to-end layer-3 mismatches remain, so the full
+attention layer is not verified.
 
-The earlier claimed warm layer-3 error from different CPU continuations is
-superseded. The attention RMS and Q-projection passes, context residual, exact-
-input end-to-end layer-3 mismatch, and active replay progress are recorded in
-`/private/tmp/q35-riscv32-probe-20261204/` for this session. The exploratory
-image uses temporary GCC16 RV32 tooling; it is not a loadable Pioneer package.
-No valid two-warm-run physical output, ≥100 decode tokens/sec, separate model
-load/prompt/decode timings, clean hardware unload, or 27B preservation has been
-verified.
+These results are offline simulator checks only. No two valid warm Pioneer
+outputs, physical decode rate of 100 tokens/sec, separate model-load/prompt/
+decode timings, clean hardware unload, or 27B preservation has been verified.
 
 ## Full simulator replay after attention precision change (2026-12-05)
 

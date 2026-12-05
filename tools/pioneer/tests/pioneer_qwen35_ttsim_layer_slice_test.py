@@ -93,6 +93,10 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                     expected_rows = 8192 if projection == 'query' else 1024
                     assert (header[5], magic, actual_core, result_rows) == (0x31504635, 0x31504635, core, expected_rows)
                     rows, row_bytes, unit, parts = row_space(after, 110)
+                    if projection == 'key' and rows != 4096:
+                        continue
+                    if projection == 'value' and rows != 9216:
+                        continue
                     assert rows >= expected_rows and (row_bytes, unit) == (4, 16)
                     cropped = []
                     for bank, address, first, count_rows in parts:

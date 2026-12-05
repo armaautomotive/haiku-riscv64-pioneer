@@ -71,7 +71,7 @@ int main(int argc,char** argv) {
     std::vector<DataflowGraphRunDescriptor> descriptors(DataflowCoreCount);
     if (!ReadExact((source+"/templates.bin").c_str(),descriptors.data(),descriptors.size()*sizeof(descriptors[0]))) return 1;
     FILE* input=std::fopen((source+"/records.bin").c_str(),"rb");if (!input) return 1;
-    unsigned start=layer?DataflowGraphDecodeSteps:1,finish=DataflowGraphDecodeSteps,adds=0,projections=0;
+    unsigned start=layer?DataflowGraphDecodeSteps:1,finish=DataflowGraphDecodeSteps,adds=0;
     for (unsigned step=0;step<DataflowGraphDecodeSteps;step++) {
         DataflowStreamRecord record{};
         if (std::fread(&record,1,sizeof(record),input)!=sizeof(record)
@@ -95,14 +95,30 @@ int main(int argc,char** argv) {
             if (invocation.phase==DataflowFlashHybridReducer) {finish=step+1;break;}
         }
 #endif
-        if (projection && start<DataflowGraphDecodeSteps && record.header[5]==DataflowProgramMagic) {
-            DataflowCoreInvocation invocation{};DataflowDynamicRead(record,invocation);
-            if (!invocation.Valid()) return 1;
-            if (++projections==projection) {
-                if (invocation.outputRows!=(projection==1?8192U:1024U)) return 1;
-                finish=step+1;break;
+    }
+    if (projection) {
+        const unsigned wantedRows=projection==1?8192U:1024U;
+        // The paired K/V step uses different workspace shapes on its two
+        // worker groups; distinguish them by the recorded output rowspace.
+        const unsigned wantedSpaceRows=projection==2?DeltaInner:projection==3?Ffn:0U;
+        bool found=false;
+        for (unsigned core=0;core<DataflowCoreCount && !found;core++) {
+            const uint64_t offset=(uint64_t(core)*DataflowGraphDecodeSteps+start)*sizeof(DataflowStreamRecord);
+            if (fseeko(input,off_t(offset),SEEK_SET)) return 1;
+            for (unsigned step=start;step<DataflowGraphDecodeSteps;step++) {
+                DataflowStreamRecord record{};
+                if (std::fread(&record,1,sizeof(record),input)!=sizeof(record)
+                    || !DataflowStreamRecordStructureValid(record,descriptors[core].binding.epoch,step+1,core)) return 1;
+                if (record.header[5]!=DataflowProgramMagic) continue;
+                DataflowCoreInvocation invocation{};DataflowDynamicRead(record,invocation);
+                if (!invocation.Valid()) return 1;
+                if (invocation.outputRows==wantedRows
+                    && (!wantedSpaceRows || invocation.output.rows==wantedSpaceRows)) {
+                    finish=step+1;found=true;break;
+                }
             }
         }
+        if (!found) return 1;
     }
     if (start>=finish || finish>DataflowGraphDecodeSteps || finish-start>=DataflowGraphDecodeSteps) return 1;
     const unsigned executed=finish-start;
@@ -149,9 +165,14 @@ int main(int argc,char** argv) {
 #endif
             if (projection && step+1==executed) {
                 DataflowCoreInvocation invocation{};DataflowDynamicRead(record,invocation);
-                if (!invocation.Valid() || invocation.outputRows!=(projection==1?8192U:1024U)) return 1;
-                if (!core) expectedOutput=invocation.output;
-                else if (!DataflowRowSpaceMatches(expectedOutput,invocation.output)) return 1;
+                if (!invocation.Valid()) return 1;
+                const unsigned wantedRows=projection==1?8192U:1024U;
+                const unsigned wantedSpaceRows=projection==2?DeltaInner:projection==3?Ffn:0U;
+                if (invocation.outputRows==wantedRows
+                    && (!wantedSpaceRows || invocation.output.rows==wantedSpaceRows)) {
+                    if (!expectedOutput.count) expectedOutput=invocation.output;
+                    else if (!DataflowRowSpaceMatches(expectedOutput,invocation.output)) return 1;
+                }
             }
             if (attentionNorm && step+1==executed) {
                 DataflowRmsSaveInvocation invocation{};DataflowDynamicRead(record,invocation);
