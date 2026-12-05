@@ -681,8 +681,23 @@ def main():
         parser.error('resident state options require --resident-sequence-fixture')
     if bool(args.recorded_layer_fixture) != bool(args.recorded_layer_reference):
         parser.error('recorded layer requires both fixture and reference')
+    for label, path in (('recorded layer reference', args.recorded_layer_reference),
+                        ('warm recorded layer reference', args.recorded_warm_layer_reference)):
+        if path and (path.is_symlink() or not path.is_file()):
+            parser.error(f'{label} must name a regular layer-output file')
     if args.recorded_token_reference and not args.recorded_layer_fixture:
         parser.error('recorded token reference requires a recorded layer fixture')
+    for label, path in (('recorded token reference', args.recorded_token_reference),
+                        ('warm recorded token reference', args.recorded_warm_token_reference)):
+        if path:
+            if path.is_symlink() or not path.is_file():
+                parser.error(f'{label} must name a regular token file')
+            try:
+                expected_token = int(path.read_text().strip())
+            except (OSError, ValueError):
+                parser.error(f'{label} must contain one decimal token ID')
+            if not 0 <= expected_token < 248320:
+                parser.error(f'{label} token ID is outside the model vocabulary')
     layer_slice = bool(args.recorded_layer_fixture
                        and (args.recorded_layer_fixture / 'layer-slice.marker').is_file())
     warm_slice = bool(layer_slice and (args.recorded_layer_fixture / 'warm-layer.marker').is_file())

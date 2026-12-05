@@ -1,4 +1,33 @@
-# Latest offline checks, 2026-12-04
+# Latest offline checks, 2026-12-05
+
+## Full simulator replay after attention precision change (2026-12-05)
+
+The combined 428-record graph was replayed from the pinned 4B GGUF through
+layers 0–30 on the rebuilt exploratory TTSim image. The first seven layer
+boundaries (0–6) match the independent CPU reference within
+`5.24520874e-06`. The first mismatch is dense layer 7 (`2455/2560` values,
+maximum absolute error `0.00240516663`); later boundaries also diverge. These
+are ordinary CPU-boundary comparisons, not same-input continuation checks.
+The error matches the earlier layer-7 quantization-sensitivity result
+`0.00240516663`, whose isolated same-input CPU continuation passed, but that
+historical evidence does not verify this current graph. Layer 31 and candidate
+token comparison were not retained: the runner reached its token-reference
+read with a directory argument, then stopped with `IsADirectoryError`. The
+warm pass did not run. No valid two-run result or hardware performance was
+established.
+
+The run used a temporary GCC16 RV32 build and compact linker script because
+the Haiku SDK is unavailable; it is an exploratory simulator image, not a
+loadable Pioneer package. A stack sample showed active simulated RV32 and
+Tensix MVMUL/SFPU instructions. The simulator reported `943,725,200`
+instructions over `6,926.4` simulated seconds (`136.3 KHz`); this is not
+decode tokens/sec. No Pioneer access occurred.
+
+The simulator CLI now rejects layer/token reference paths that are not regular
+files before loading TTSim, with focused regression coverage. The failed
+directory-path invocation exposed this guard gap. A corrected replay must use
+`layer31.bin`, `token.txt`, `position1-layer31.bin`, and
+`position1-token.txt` as file paths. This does not alter model inference code.
 
 ## Experimental dense-attention precision correction (2026-12-04)
 
@@ -15,10 +44,10 @@ The independent scalar reference, dense worker, and full dense-shard suite
 pass; the flash decode partial suite also passes, including the position-one
 hybrid worker test. The changed attention math compiles in an RV32IMF target
 probe with the available `riscv64-elf-g++`. This is not the Haiku SDK build,
-and the current matching service/role images could not be rebuilt from the
-available workspace toolchain. The updated math has therefore not yet been
-replayed through the full 32-layer simulator. The prior warm audit still has
-eight failing layer boundaries; this edit is a candidate correction, not a
+and the current matching service/role images could not be built with the
+Haiku SDK. The updated math was later replayed through the combined simulator
+image; that run stopped at the final token-reference read after capturing
+layers 0–30, as recorded above. This edit remains a candidate correction, not a
 verified model fix. No Pioneer hardware was accessed and no decode throughput,
 100 tokens/sec, load/prompt timing, clean hardware unload, or 27B preservation
 was established.

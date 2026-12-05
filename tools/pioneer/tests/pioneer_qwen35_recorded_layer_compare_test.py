@@ -22,16 +22,32 @@ except RecordedNumericalMismatch:
 
 with tempfile.TemporaryDirectory() as directory:
     runner = Path(__file__).with_name('pioneer_qwen35_ttsim_service_test.py')
+    valid_token = Path(directory) / 'valid-token.txt'
+    valid_token.write_text('261\n')
+    valid_layer = Path(directory) / 'valid-layer.bin'
+    valid_layer.write_bytes(bytes(2560 * 4))
     command = [sys.executable, '-B', str(runner), 'missing-library', 'missing-image', 'missing-roles',
-               '--recorded-layer-fixture', 'missing-fixture', '--recorded-layer-reference', 'missing-layer',
-               '--recorded-token-reference', 'missing-token']
+               '--recorded-layer-fixture', 'missing-fixture', '--recorded-layer-reference', str(valid_layer),
+               '--recorded-token-reference', str(valid_token)]
     missing_warm = subprocess.run(command + ['--recorded-warm-snapshots', str(Path(directory) / 'new')],
                                   capture_output=True, text=True)
     assert missing_warm.returncode != 0 and 'warm snapshots require a second recorded decode' in missing_warm.stderr
-    existing = subprocess.run(command + ['--recorded-warm-layer-reference', 'warm-layer',
-                              '--recorded-warm-token-reference', 'warm-token',
+    existing = subprocess.run(command + ['--recorded-warm-layer-reference', str(valid_layer),
+                              '--recorded-warm-token-reference', str(valid_token),
                               '--recorded-warm-snapshots', directory], capture_output=True, text=True)
     assert existing.returncode != 0 and 'snapshots require a recorded graph fixture and new directories' in existing.stderr
+    token_directory = Path(directory) / 'token-directory'
+    token_directory.mkdir()
+    wrong_token_type = subprocess.run(command[:-2] + ['--recorded-token-reference', str(token_directory)],
+                                      capture_output=True, text=True)
+    assert wrong_token_type.returncode != 0 and 'recorded token reference must name a regular token file' in wrong_token_type.stderr
+    layer_directory = Path(directory) / 'layer-directory'
+    layer_directory.mkdir()
+    bad_layer_command = command.copy()
+    layer_reference_index = bad_layer_command.index('--recorded-layer-reference') + 1
+    bad_layer_command[layer_reference_index] = str(layer_directory)
+    wrong_layer_type = subprocess.run(bad_layer_command, capture_output=True, text=True)
+    assert wrong_layer_type.returncode != 0 and 'recorded layer reference must name a regular layer-output file' in wrong_layer_type.stderr
 
 state_map = 'H 0 12 0 67108864 0 8192\nD 0 65536 0 83886080 0 32\n'
 state_weights = [(0, 100663296, 4096, 0)]
