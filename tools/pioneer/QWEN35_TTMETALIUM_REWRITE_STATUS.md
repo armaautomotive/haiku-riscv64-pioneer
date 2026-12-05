@@ -11,6 +11,16 @@ rejected the Haiku endpoint as expected, so no host-key checking was relaxed.
 This establishes the preflight gate only. No card access, model load, inference,
 benchmark, driver swap, or power action occurred.
 
+## Delta worker arithmetic code generation (2026-12-05)
+
+Inspection of the exact TTSim image's RV32 disassembly for
+`DataflowDeltaUpdatePanel` shows separate `fmul.s` and `fadd.s` instructions
+for the recurrent prediction and readout accumulations; it contains no
+`fmadd.s`. Fused multiply-add contraction in this worker therefore does not
+explain the small first warm mismatch at layer 5 (`8.18222761e-05` maximum).
+This only rules out contraction in that compiled helper; it does not establish
+full recurrent-layer equivalence. The mismatch remains unresolved.
+
 ## Exact simulator-state warm audit (2026-12-05)
 
 A fresh two-position 428-step TTSim replay exported the full first-position
