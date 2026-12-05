@@ -35,8 +35,13 @@ up to `9.58204269e-04`, and the layer-7 attention output by `2.16364861e-03`.
 This localizes the large independent-reference layer-7 error to a quantization
 threshold exposed by accumulated upstream rounding; it does not implicate the
 layer-7 worker with an exact matching input. The upstream drift remains
-unresolved. Trace artifacts are under
+unresolved. Companion layer-6 traces from CPU and simulator layer-5 inputs
+show at most `3.43322754e-05` difference after attention RMS and
+`1.90734863e-05` after post-attention RMS, but their Q8_K activation blocks are
+identical at both projection points. The first observed Q8_K integer change
+is therefore at layer 7. Trace artifacts are under
 `/private/tmp/q35-riscv32-probe-20261204/cpu-p0-{cpurefinput,siminput}-layer6-trace7-current/`.
+The layer-6 traces are in the corresponding `*-layer5-trace6-current/` directories.
 
 ## Exact simulator-state warm audit (2026-12-05)
 
