@@ -630,6 +630,8 @@ def main():
                         help='compare 8192 QKV output rows for an isolated simulator-only layer slice')
     parser.add_argument('--recorded-z-output', action='store_true',
                         help='compare 4096 Z output rows for an isolated simulator-only layer slice')
+    parser.add_argument('--recorded-rms-output', action='store_true',
+                        help='compare 2560 attention-normalization rows for an isolated simulator-only layer slice')
     parser.add_argument('--recorded-scalar-output', action='store_true',
                         help='compare 32 scalar projection rows for an isolated simulator-only layer slice')
     parser.add_argument('--recorded-kv-projection-output', action='store_true',
@@ -708,10 +710,10 @@ def main():
         parser.error('isolated layer replay requires a marked fixture and its input')
     if layer_slice and (args.recorded_token_reference or args.recorded_warm_layer_reference):
         parser.error('isolated layer replay does not generate tokens')
-    if (args.recorded_wide_output or args.recorded_qkv_output or args.recorded_z_output
+    if (args.recorded_wide_output or args.recorded_qkv_output or args.recorded_z_output or args.recorded_rms_output
             or args.recorded_scalar_output or args.recorded_kv_projection_output) and not layer_slice:
         parser.error('wide output requires an isolated simulator-only layer slice')
-    if sum((args.recorded_wide_output, args.recorded_qkv_output, args.recorded_z_output,
+    if sum((args.recorded_wide_output, args.recorded_qkv_output, args.recorded_z_output, args.recorded_rms_output,
             args.recorded_scalar_output, args.recorded_kv_projection_output)) > 1:
         parser.error('only one isolated output width may be selected')
     if args.recorded_export_actual and (not args.recorded_layer_fixture or args.recorded_warm_layer_reference
@@ -1353,6 +1355,7 @@ def main():
                     print(f'captured first-position simulator state for {layers} layers; '
                           'worker audit only, NO HARDWARE', flush=True)
                 output_rows = (32 if args.recorded_scalar_output else 1024 if args.recorded_kv_projection_output
+                               else 2560 if args.recorded_rms_output
                                else 4096 if args.recorded_z_output
                                else 8192 if args.recorded_qkv_output
                                else 9216 if args.recorded_wide_output else 2560)
@@ -1365,7 +1368,7 @@ def main():
                     if count:
                         result[first * 4:(first + count) * 4] = read_bank(bank, address, count * 4)
                     next_row += rows
-                if next_row != (output_rows if args.recorded_z_output or args.recorded_qkv_output
+                if next_row != (output_rows if args.recorded_rms_output or args.recorded_z_output or args.recorded_qkv_output
                                 or args.recorded_scalar_output or args.recorded_kv_projection_output else 9216):
                     raise ValueError('incomplete recorded output layout')
                 if snapshot_dir:

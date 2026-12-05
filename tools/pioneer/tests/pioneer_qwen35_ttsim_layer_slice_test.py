@@ -24,12 +24,14 @@ assert 1 <= executed < count and records == executed + 1 and start + executed <=
 assert (sliced / 'layer-slice.marker').is_file()
 assert (sliced / 'warm-layer.marker').is_file() == warm
 context_only = (sliced / 'attention-context.marker').is_file()
+norm_only = (sliced / 'attention-norm.marker').is_file()
+assert not (context_only and norm_only)
 projection_markers = [name for name in ('query', 'key', 'value')
                       if (sliced / f'{name}-projection.marker').is_file()]
 assert len(projection_markers) <= 1
 projection = projection_markers[0] if projection_markers else None
 stateless = (sliced / 'warm-stateless.marker').is_file()
-assert stateless == bool(warm and projection)
+assert stateless == bool(warm and (projection or norm_only))
 for name in ('weights.bin', 'templates.bin', 'command.bin'):
     assert os.path.samefile(source / name, sliced / name)
 for name in ('fused-rms-save.marker', 'dense-kv-pair.marker', 'flash-hybrid.marker', 'ffn-pair.marker'):
@@ -44,7 +46,8 @@ for kind in ('I', 'O'):
         assert 0 <= bank < 7 and bank not in banks and first == next_row
         assert address % 4096 == 0 and rows > 0 and rows % 16 == 0
         banks.add(bank); next_row += rows
-    output_rows = 8192 if projection == 'query' else 1024 if projection else 4096 if context_only else 9216
+    output_rows = (8192 if projection == 'query' else 1024 if projection
+                   else 4096 if context_only else 2560 if norm_only else 9216)
     assert next_row == (output_rows if kind == 'O' else 9216)
     layouts[kind] = parts
 
@@ -108,6 +111,18 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                         if first >= 4096:
                             break
                         cropped.append((bank, address, first, min(count_rows, 4096 - first)))
+                    assert cropped == layouts['O']
+                elif norm_only:
+                    header = struct.unpack_from('<16I', after)
+                    magic, version, actual_core = struct.unpack_from('<3I', after, 64)
+                    assert (header[5], magic, version, actual_core) == (0x31534635, 0x31534635, 1, core)
+                    rows, row_bytes, unit, parts = row_space(after, 90)
+                    assert (rows, row_bytes, unit) == (9216, 4, 16)
+                    cropped = []
+                    for bank, address, first, count_rows in parts:
+                        if first >= 2560:
+                            break
+                        cropped.append((bank, address, first, min(count_rows, 2560 - first)))
                     assert cropped == layouts['O']
                 else:
                     assert residual_space(after, 2, core) == layouts['O']

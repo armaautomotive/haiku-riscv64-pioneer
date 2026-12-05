@@ -51,18 +51,19 @@ static bool Mark(const std::string& path) {
 }
 int main(int argc,char** argv) {
     (void)&q35_slice_handoff_fixture_main;
-    if (argc<4 || argc>6) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--attention-context|--query-projection|--key-projection|--value-projection]\n",argv[0]);return 2;}
-    bool warm=false,attentionOnly=false,attentionContext=false;unsigned projection=0;
+    if (argc<4 || argc>6) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--attention-context|--attention-norm|--query-projection|--key-projection|--value-projection]\n",argv[0]);return 2;}
+    bool warm=false,attentionOnly=false,attentionContext=false,attentionNorm=false;unsigned projection=0;
     for (int i=4;i<argc;i++) {
         if (!std::strcmp(argv[i],"--warm-state") && !warm) warm=true;
         else if (!std::strcmp(argv[i],"--attention-only") && !attentionOnly) attentionOnly=true;
         else if (!std::strcmp(argv[i],"--attention-context") && !attentionContext) attentionContext=true;
+        else if (!std::strcmp(argv[i],"--attention-norm") && !attentionNorm) attentionNorm=true;
         else if (!std::strcmp(argv[i],"--query-projection") && !projection) projection=1;
         else if (!std::strcmp(argv[i],"--key-projection") && !projection) projection=2;
         else if (!std::strcmp(argv[i],"--value-projection") && !projection) projection=3;
         else return 2;
     }
-    if (unsigned(attentionOnly)+unsigned(attentionContext)+unsigned(projection!=0)>1) return 2;
+    if (unsigned(attentionOnly)+unsigned(attentionContext)+unsigned(attentionNorm)+unsigned(projection!=0)>1) return 2;
     char* end=nullptr;const unsigned long parsed=std::strtoul(argv[3],&end,10);
     if (!argv[3][0] || *end || parsed>=Layers) return 2;
     const unsigned layer=unsigned(parsed);const std::string source=argv[1],output=argv[2];
@@ -83,6 +84,9 @@ int main(int argc,char** argv) {
                 if (layer && adds==2*layer) start=step+1;
                 if (!attentionContext && !projection && adds==2*layer+(attentionOnly?1U:2U)) {finish=step+1;break;}
             }
+        }
+        if (attentionNorm && start<DataflowGraphDecodeSteps && step>=start) {
+            finish=step+1;break;
         }
 #ifdef PIONEER_QWEN35_FLASH_DECODE_COMPILE_ONLY
         if (attentionContext && start<DataflowGraphDecodeSteps && record.header[5]==DataflowFlashHybridMagic) {
@@ -149,6 +153,13 @@ int main(int argc,char** argv) {
                 if (!core) expectedOutput=invocation.output;
                 else if (!DataflowRowSpaceMatches(expectedOutput,invocation.output)) return 1;
             }
+            if (attentionNorm && step+1==executed) {
+                DataflowRmsSaveInvocation invocation{};DataflowDynamicRead(record,invocation);
+                if (!invocation.Valid() || invocation.rms.layer!=layer
+                    || invocation.rms.role!=AttentionNorm) return 1;
+                if (!core) expectedOutput=invocation.rms.output;
+                else if (!DataflowRowSpaceMatches(expectedOutput,invocation.rms.output)) return 1;
+            }
             if (record.header[5]==DataflowConvMagic) {
                 DataflowConvInvocation invocation{};DataflowDynamicRead(record,invocation);
                 if (!invocation.Valid() || invocation.layer!=layer || invocation.position!=0) return 1;
@@ -191,13 +202,14 @@ int main(int argc,char** argv) {
     if (std::ferror(oldLayout) || !weights || streams!=DataflowCoreCount
         || !EmitSpace(newLayout,'I',expectedInput)
         || (attentionContext?!EmitOutputPrefix(newLayout,expectedOutput,DeltaInner)
+            :attentionNorm?!EmitOutputPrefix(newLayout,expectedOutput,Hidden)
             :projection?!EmitOutputPrefix(newLayout,expectedOutput,projection==1?8192:1024)
             :!EmitSpace(newLayout,'O',expectedOutput))
         || (!warm && (Dense(layer) ? (historyRead.count || stateRead.count)
                          : (!EmitZeroSpace(newLayout,historyRead) || !EmitZeroSpace(newLayout,stateRead)))
             )
         || std::fclose(oldLayout) || std::fclose(newLayout)) return 1;
-    if (warm && projection) {
+    if (warm && (projection || attentionNorm)) {
         if (!Mark(output+"/warm-layer.marker") || !Mark(output+"/warm-stateless.marker")) return 1;
     } else if (warm) {
         FILE* state=std::fopen((output+"/warm-state-layout.txt").c_str(),"wx");
@@ -211,6 +223,7 @@ int main(int argc,char** argv) {
     if (!Mark(output+"/layer-slice.marker")) return 1;
     if (attentionOnly && !Mark(output+"/attention-only.marker")) return 1;
     if (attentionContext && !Mark(output+"/attention-context.marker")) return 1;
+    if (attentionNorm && !Mark(output+"/attention-norm.marker")) return 1;
     if (projection && !Mark(output+(projection==1?"/query-projection.marker"
         :projection==2?"/key-projection.marker":"/value-projection.marker"))) return 1;
     for (const char* marker:{"fused-rms-save.marker","dense-kv-pair.marker"}) {

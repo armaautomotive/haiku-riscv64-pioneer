@@ -1,33 +1,41 @@
 # Latest offline checks, 2026-12-05
 
-## Warm replay with F16 attention correction (active)
+## Warm replay numerical diagnosis (active)
 
-The corrected 428-step graph remains active on one exploratory TTSim fleet
-with two decode positions. Position zero selected token `261`, but its final
-hidden comparison against the CPU oracle failed (`2558/2560`, maximum absolute
-error `0.370739102`); the matching token is not a correctness pass. During
-position one, captured layers 0–2 match saved CPU boundaries within
-`2.38418579e-07`. The first boundary mismatch is dense layer 3
-(`2489/2560`, max absolute error `0.00274882838`); layers 4–6 also differ.
-Those are fixed CPU-boundary comparisons. The current full run has progressed
-through warm layer 12 but has not produced a valid two-position result.
+The full two-position 428-step graph is still running on the exploratory 120-
+worker TTSim fleet. Its warm position has captured through provisional layer
+24 (last observed simulator progress `0x51350a61`). This is simulator activity
+only; no Pioneer hardware was accessed and it provides no decode TPS result.
 
-A separate 14-step warm layer-3 TTSim replay used the exact saved CPU
-position-one layer-2 activation and an audit-marked position-zero simulator
-KV capture. It still fails the independent CPU layer output
-(`2507/2560`, maximum absolute error `0.00258240104`). This narrows the first
-warm mismatch to dense layer-3 compute for that input/state; it does not yet
-identify the attention sub-operation. No hardware has been accessed.
+A previous warm-boundary comparison was not a valid continuation comparison:
+its CPU and simulator inputs differed. Treat those earlier boundary mismatch
+counts as superseded. A fresh CPU trace injected the exact saved position-one
+layer-2 activation and the simulator's packed layer-3 position-zero K/V state.
+Comparing its CPU layer-3 output to the active isolated simulator output still
+shows a mismatch across 2,560 values (max absolute error `0.00274882838`,
+RMSE `0.000721240`). This is now a same-input/state diagnostic, but it does not
+identify which layer-3 operation causes the error or establish full-model
+correctness.
 
-The dense attention math test now compares F16 updates against `std::exp` and
-covers the production two-token hybrid merge: two single-position partials
-match the pinned CPU F16 update bit-for-bit. The complete dense-shard test
-script passes. The isolated-layer fixture now understands fused RMS/save
-input records and preserves dense-KV/fused-graph markers; its 428-step warm
-layer-3 fixture passes the independent record/layout audit. The standalone
-position-one command validator now accepts the 428-step decode graph, and its
-120-worker handoff test passes. These checks enable targeted diagnosis but do
-not resolve the numerical mismatch or establish a physical model run.
+Two isolated operations passed against the fresh CPU reference on the exact
+saved layer-2 input: fused attention RMS/save output is bit exact across 2,560
+values; Q projection has max absolute error `6.67572021e-06` across 8,192
+values. The isolated attention-context comparison remains nonzero (max
+`0.000427827239`, RMSE `2.2150e-05`), and the comparison CPU state differs in
+12 of 2,048 unpacked F16 K/V values from the independent first-position CPU
+control (max `6.103515625e-05`). These checks narrow the remaining issue but do
+not yet pass the dense attention layer as a whole. The key/value projection
+fixture is not currently extractable because the invocation output rowspace
+varies by core; no K/V projection pass is claimed.
+
+The earlier claimed warm layer-3 error from different CPU continuations is
+superseded. The attention RMS and Q-projection passes, context residual, exact-
+input end-to-end layer-3 mismatch, and active replay progress are recorded in
+`/private/tmp/q35-riscv32-probe-20261204/` for this session. The exploratory
+image uses temporary GCC16 RV32 tooling; it is not a loadable Pioneer package.
+No valid two-warm-run physical output, ≥100 decode tokens/sec, separate model
+load/prompt/decode timings, clean hardware unload, or 27B preservation has been
+verified.
 
 ## Full simulator replay after attention precision change (2026-12-05)
 
