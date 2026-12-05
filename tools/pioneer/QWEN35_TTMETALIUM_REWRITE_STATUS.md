@@ -30,13 +30,27 @@ layer 12 is `2482/2560`, max `0.0020251181`; layer 17 is `2381/2560`, max
 though the final token matches. This narrows the warm issue to layer-boundary
 math/state behavior rather than a missing simulator prior state.
 
+The matching CPU warm-state export also identifies the first position-zero
+state drift. TTSim hidden boundaries 0–6 match CPU within `5.24520874e-06`;
+layer 7 is the first boundary outside tolerance (`2514/2560`, max
+`0.00240516663`, RMSE `0.000385219517`). The recurrent H/D state comparison
+matches through layers 0–7 and first differs at layer 8 (conv `8181/24576`,
+max `0.0408887863`; delta `20307/524288`, max `0.0306868553`). Crucially, a
+same-input CPU continuation injected with the exact TTSim layer-7 activation
+reproduces TTSim layer 8 within `1.19209290e-07`. This shows the position-zero
+layer-8 state discrepancy follows the already-diverged layer-7 activation;
+it does not by itself implicate the layer-8 worker. The exact-state warm
+failures listed above remain separate and unresolved.
+
 Artifacts are under `/private/tmp/q35-riscv32-probe-20261204/`:
 `full-run-state-first/`, `full-run-state-prefix/`,
 `full-run-state-warm/`, `full-run-state-diagnostic/`, and
-`warm-state-aware-oracle-current/summary.json`. These are exploratory TTSim
-and CPU-oracle diagnostics, not physical P100A evidence. No load/prompt/decode
-hardware timing, 100 tokens/sec result, clean hardware unload, or 27B
-preservation check is established here.
+`warm-state-aware-oracle-current/summary.json`, plus
+`cpu-warm-state-reference-current/` and
+`first-state-vs-cpu-current.json`. These are exploratory TTSim and CPU-oracle
+diagnostics, not physical P100A evidence. No load/prompt/decode hardware
+timing, 100 tokens/sec result, clean hardware unload, or 27B preservation
+check is established here.
 
 ## Two-position full TTSim replay diagnostic (2026-12-05, latest)
 
