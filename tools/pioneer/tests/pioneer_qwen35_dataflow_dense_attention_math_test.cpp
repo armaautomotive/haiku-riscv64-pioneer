@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: MIT */
 #define PIONEER_Q35_OPERATOR_TEST
+#define PIONEER_QWEN35_FLASH_DECODE_COMPILE_ONLY
+#define PIONEER_QWEN35_RECOVERY_COMPILE_ONLY
 #include "../PioneerQwen35Operators.h"
 #include "../PioneerQwen35DataflowDenseAttentionMath.h"
+#include "../PioneerQwen35DataflowDenseAttentionPartial.h"
 
 #include <assert.h>
 #include <cstring>
@@ -93,5 +96,23 @@ int main()
 		expectedSums[lane]=(expectedSums[lane]*inverse)*Sigmoid(gate[lane]);
 	assert(candidate.Finish(gate));
 	assert(!std::memcmp(expectedSums,actualSums,sizeof(actualSums)));
+
+	// The production position-one hybrid path computes each token in a
+	// separate worker, then merges the two F16 partials in token order.
+	float expectedTwoToken[DenseHeadWidth]{},firstPartial[DenseHeadWidth]{},
+		secondPartial[DenseHeadWidth]{};
+	float expectedMaximum=0,expectedDenominator=0;
+	DataflowDenseAttentionRow firstRow{firstPartial,0,0,true};
+	DataflowDenseAttentionRow secondRow{secondPartial,0,0,true};
+	assert(firstRow.Add(queries[0],keys[0],vals[0]));
+	assert(secondRow.Add(queries[1],keys[1],vals[1]));
+	CpuFlashF16Reference(expectedTwoToken,queries[0],keys[0],vals[0],
+		expectedMaximum,expectedDenominator);
+	CpuFlashF16Reference(expectedTwoToken,queries[1],keys[1],vals[1],
+		expectedMaximum,expectedDenominator);
+	assert(DataflowFlashMergeTwoTokenF16(firstRow,secondRow));
+	assert(!std::memcmp(expectedTwoToken,firstPartial,sizeof(firstPartial)));
+	assert(firstRow.maximum==expectedMaximum);
+	assert(firstRow.denominator==expectedDenominator);
 	return 0;
 }

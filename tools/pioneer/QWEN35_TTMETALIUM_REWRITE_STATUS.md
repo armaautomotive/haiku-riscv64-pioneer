@@ -1,5 +1,25 @@
 # Latest offline checks, 2026-12-05
 
+## Warm replay with F16 attention correction (active)
+
+The corrected 428-step graph is running on one exploratory TTSim fleet with
+two decode positions. Position zero selected token `261`, but its final hidden
+comparison against the CPU oracle failed (`2558/2560`, maximum absolute error
+`0.370739102`); the matching token is not a correctness pass. During position
+one, captured layers 0–2 match the saved CPU boundary outputs within
+`2.38418579e-07`. The first boundary mismatch is dense layer 3
+(`2489/2560`, max absolute error `0.00274882838`); layers 4–6 also differ.
+These are ordinary boundary comparisons using the saved CPU trace, not
+same-input continuations with this replay's captured prior state. The active
+run has reached warm layer 6 and is still progressing; it has not produced a
+valid two-position result. No hardware has been accessed.
+
+The dense attention math test now covers the production two-token hybrid
+merge: two single-position F16 partials are merged and compared bit-for-bit
+with the pinned CPU F16 online accumulator. The complete dense-shard test
+script passes, including this case. It validates the merge primitive only and
+does not explain or clear the full warm layer-3 mismatch.
+
 ## Full simulator replay after attention precision change (2026-12-05)
 
 The combined 428-record graph was replayed from the pinned 4B GGUF through
