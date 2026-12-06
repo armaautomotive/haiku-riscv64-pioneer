@@ -4643,3 +4643,18 @@ resolve the independent-reference drift after accumulated small rounding
 differences, nor prove the recurrent state or warm position-one output across
 the complete model. The remaining layers are being audited as their live
 snapshots arrive. No hardware or throughput was measured.
+
+### Exact-input layer continuation extended through layer 16 (2026-12-06)
+
+The live position-zero TTSim snapshots and exact-input CPU continuations now
+pass through layer 16. Layers 14, 15, and 16 have maximum absolute errors
+`1.75088644e-07`, `1.90734863e-06`, and `1.19209290e-07`, respectively,
+within the existing layer-slice tolerance. The audit is still running through
+the rest of the 32-layer stack; the independent full-prefix accumulated drift
+and warm generated output remain unresolved.
+
+Source inspection confirms the projection worker has a compile-time requirement
+for a Tensix matrix engine and invokes `TensixMatmul`; the matrix path reads the
+Tensix dot-result registers. The graph declares 120 Blackhole cores. This
+verifies the intended code path and core geometry, not execution on the P100A.
+No Pioneer hardware or throughput has been measured.
