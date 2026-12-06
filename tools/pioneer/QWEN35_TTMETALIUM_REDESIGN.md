@@ -763,3 +763,22 @@ The default compact image also builds with the candidate macro absent and
 retains its `8016/8192` stack envelope. These are one-projection simulator
 results. The full layer, warm decode, physical hardware, and 100 tokens/s
 remain unverified.
+
+## Candidate warm layer-5 continuation (2026-12-05)
+
+The candidate was replayed through the complete warm layer-5 fixture with the
+audited first-position recurrent state and the exact TTSim layer-4 activation.
+The full layer still fails at `861/2560` rows (maximum error
+`8.18446279e-05`, RMS `2.09192403e-05`), effectively the baseline's
+`8.18222761e-05` / `2.09200889e-05` failure. The candidate projection changes
+the result but does not correct it.
+
+The matching attention-only continuation passes all 2,560 CPU attention-
+residual rows within `5.7220459e-06`. The FFN-only continuation given the CPU
+residual before normalization matches the CPU layer output within
+`9.68575478e-08`; given the candidate's simulated residual, it reproduces the
+candidate full-layer output bit-for-bit. These checks localize the boundary
+failure to the small upstream residual difference propagated through the FFN.
+They do not identify the source of that residual difference. All runs were
+simulator-only and ended at the intentional fault record; their simulated
+times are not model throughput. No Pioneer hardware was accessed.

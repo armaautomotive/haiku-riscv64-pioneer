@@ -1,5 +1,31 @@
 # Latest offline checks, 2026-12-05
 
+## Candidate warm layer-5 continuation (2026-12-05)
+
+The Q4 block-integer candidate was replayed through the matched warm layer-5
+fixture, using the audited first-position state and the exact TTSim layer-4
+activation (`033d489b04d308d6cec7f936093ac14c640a86570afa050f5ebd366fc7621af0`).
+The full layer still fails its CPU continuation comparison at the same
+`861/2560` rows as the baseline. Candidate maximum error is `8.18446279e-05`
+and RMS is `2.09192403e-05`; baseline maximum/RMS are `8.18222761e-05` /
+`2.09200889e-05`. The candidate changes the output slightly but does not fix
+the boundary. Candidate output SHA-256 is
+`91fa3f4cf87b88b902f7d129282199da168ded5e048e5f06e5c23b26b957a4a9`.
+
+Two matching isolated warm continuations locate the mismatch more narrowly.
+The attention-only slice matches the CPU attention-residual trace across all
+2,560 values at maximum absolute error `5.7220459e-06`. The FFN-only slice,
+given the CPU attention residual before FFN normalization, matches the CPU
+layer output within `9.68575478e-08`. Feeding the candidate's own attention
+residual through the same FFN-only slice reproduces the candidate full-layer
+output bit-for-bit. This confirms the FFN path and shows that the small
+attention-residual difference is propagated into the observed full-layer
+mismatch; it does not identify or correct the upstream rounding source.
+Outputs are under `/private/tmp/q35-candidate-warm-{full,attention,ffn}-layer5*`.
+All runs were isolated TTSim checks that faulted on the intentional final
+record; their simulated seconds are not decode throughput. No Pioneer
+hardware was accessed.
+
 ## Q4 block integer candidate on 120-worker TTSim (2026-12-05)
 
 Implemented the block-level integer candidate in the resident compute worker.
