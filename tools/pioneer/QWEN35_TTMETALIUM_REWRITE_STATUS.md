@@ -1,5 +1,28 @@
 # Latest offline checks, 2026-12-05
 
+## Layer-5 Q5_K model projection against CPU trace (2026-12-05)
+
+Built an isolated fixture from the authenticated pinned 4B `blk.5.attn_qkv.weight`
+tensor and injected the CPU layer-5 `attn_norm` trace as the 2,560-element
+projection input. On the compact qualification image in the matrix-exploration
+TTSim, two separate projection commands across all 120 simulated workers
+matched the first 1,920 outputs against the CPU `linear_attn_qkv_mixed` trace.
+Both runs had maximum absolute error `2.86102295e-06` and maximum relative
+error against `max(1, abs(reference))` of `1.05135369e-06`; the service and
+reader/writer roles then passed their clean stop handshake. The fixture and
+raw output are under `/private/tmp/q35-layer5-qkv-projection-20261205/`.
+
+This experiment exposed a mismatch in the test's Python Q5_K projection
+reference for this model tensor: it disagreed with both the CPU trace and the
+TTSim output. For this comparison only, a temporary copy of the runner used
+the CPU trace as the expected output with a `5e-6` absolute tolerance. The
+production test oracle has not been changed; audit its Q5_K decoding/layout
+assumptions before using it for this fixture. The passing result establishes
+only this first 1,920-row projection slice with an injected CPU activation in
+TTSim. It does not establish convolution/recurrent execution, end-to-end
+inference, physical-card behavior, driver recovery, or throughput. No Pioneer
+hardware was used.
+
 ## GDN Q/K normalization trace (2026-12-05)
 
 Extended the standalone CPU oracle to export the logical values of the
