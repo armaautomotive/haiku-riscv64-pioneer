@@ -7,13 +7,15 @@ command session `65640`. It is using the 120-worker simulator and the clean
 CPU token/layer references for both positions. Position zero completed with
 token `261`, matching the CPU reference, but its final hidden boundary failed:
 2,558/2,560 rows differed, with maximum absolute error `0.425130367` and
-maximum scaled error `0.33692944`. The saved candidate output is
+maximum scaled error `0.33692944`; RMS error is `0.0804838` across all 2,560
+values (candidate/reference RMS `1.44236` / `1.41117`). The saved candidate output is
 `/private/tmp/q35-q4-candidate-full-decode-20261206/position0-layer31.bin`.
-The replay has started position one and was at graph step 3/428 at polling
-attempt 50; the same process remains active at about 100% CPU. Matching the
-selected token does not qualify the failed hidden boundary. Continue polling
-this same session. This is simulator-only evidence; no Pioneer card access,
-packageable image, valid warm output, or decode throughput is established.
+The replay has started position one and reached graph step 55/428 at polling
+attempt 900; the same process remains active at 100% CPU after about 106
+minutes. Matching the selected token does not qualify the failed hidden
+boundary. Continue polling this same session. This is simulator-only evidence;
+no Pioneer card access, packageable image, valid warm output, or decode
+throughput is established.
 
 ## Q4 block-integer candidate removes layer-2 Q8_0 flip (2026-12-06)
 
