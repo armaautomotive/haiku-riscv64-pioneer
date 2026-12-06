@@ -1,5 +1,16 @@
 # Latest offline checks, 2026-12-06
 
+## Sequential warm layers 21–23 pass (2026-12-06)
+
+Matched-input position-one TTSim replays pass consecutively through layers
+21, 22, and 23. Each replay receives the exact preceding TTSim activation and
+audited first-position recurrent H/D or dense KV state. The independent
+120-worker fixture audits pass. Maximum absolute errors across the 2,560-value
+hidden boundary are `1.43051147e-06`, `1.43051147e-06`, and `9.23871994e-07`.
+Layer 23 is dense and passes with imported KV state. These remain isolated
+simulator checks; earlier numerical failures still prevent claiming a
+complete valid decode. No Pioneer hardware was used.
+
 ## Sequential warm layers 18–20 (2026-12-06)
 
 Extended matched-input position-one replay through layers 18, 19, and 20 using
