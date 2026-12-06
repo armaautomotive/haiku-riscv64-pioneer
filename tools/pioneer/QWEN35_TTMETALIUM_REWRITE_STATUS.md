@@ -1,5 +1,25 @@
 # Latest offline checks, 2026-12-06
 
+## Two consecutive complete warm recurrent layers pass on TTSim (2026-12-06)
+
+Replayed layer 0 from token 261's embedding with imported first-position
+convolution and delta state. The complete 13-step layer, through recurrent
+attention, residual, post-attention normalization, and FFN, matched the CPU
+position-one boundary across 2,560 values with maximum absolute error
+`4.76837158e-07`. Then replayed layer 1 using TTSim's warm layer-0 activation
+and its imported first-position state; its complete 13-step layer matched the
+CPU continuation across 2,560 values with maximum absolute error
+`7.15255737e-07`. Both isolated fixtures passed their all-120-worker record,
+memory-range, and weight-separation audits before simulation. Each replay
+intentionally faults at its terminal record. These passes establish two
+consecutive warm recurrent layer boundaries on TTSim; they do not establish
+later dense layers, full-model output, physical-card execution, clean unload,
+or throughput. No Pioneer hardware was used.
+
+Separate layer-0 checks also passed the complete six-step GDN readout against
+CPU `final_output` (`3.57627869e-07` maximum absolute error) and its recurrent
+output projection against CPU `linear_attn_out` (`4.76837158e-07`).
+
 ## Warm layer-0 recurrent convolution pass on TTSim (2026-12-06)
 
 Applied the new convolution-only replay to the first recurrent layer with the
@@ -41,10 +61,9 @@ beta traces are identical. This narrows the effect of the observed layer-1
 QKV drift when replayed through CPU convolution, but it does not validate the
 Tensix convolution result or explain later full-model divergence.
 
-The existing layer-slice fixture can isolate projections and delta operations,
-but has no convolution-only selector or intermediate QKV/conv output capture.
-Add that simulator evidence path next so the worker result can be compared
-against the same warm CPU trace and state. No device access occurred.
+That CPU-only comparison did not establish the Tensix convolution result; the
+later convolution-only warm TTSim replay below addresses that evidence gap.
+No device access occurred.
 
 ## Layer-0 RMS and recurrent QKV match on TTSim (2026-12-06)
 
