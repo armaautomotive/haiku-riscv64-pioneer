@@ -697,3 +697,13 @@ numerical boundary is the recurrent normalization/gating output feeding the
 residual; its simulator output differs from the CPU trace by up to
 `8.34465027e-07`, and the attention residual by up to `5.24520874e-06`.
 No Pioneer hardware was accessed.
+
+Follow-up: re-evaluating the saved raw GDN vector and `z` gate through the same
+`PioneerQ38GdnGatedNormHalf` arithmetic reproduces the simulator's normalized /
+gated output within `1.49011612e-07` maximum (`7.74595458e-09` RMS). Feeding
+the CPU raw GDN vector and CPU `z` trace through that arithmetic reproduces
+the CPU `trace-final_output-5.bin` within `1.19209290e-07` maximum
+(`2.93047743e-09` RMS). This confirms the normalization/gating kernel; the
+remaining normalized-output and residual drift comes from upstream input
+differences, led by the Q4_K `z` projection's FP32 accumulation order. The
+full-layer output mismatch is still open.
