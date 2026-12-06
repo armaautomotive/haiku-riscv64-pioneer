@@ -1,5 +1,17 @@
 # Latest offline checks, 2026-12-06
 
+## Warm layer-0 recurrent convolution pass on TTSim (2026-12-06)
+
+Applied the new convolution-only replay to the first recurrent layer with the
+TTSim QKV projection output and first-position convolution state. Its 8,192
+activated QKV outputs matched the CPU warm-import trace with maximum absolute
+error `1.43051147e-06`; all 24,576 exported history values matched the exact
+shift/update with zero mismatches. This rules out a large layer-0 convolution
+or history-write error in the simulator path, while leaving small upstream
+rounding differences and later quantization sensitivity unresolved. The
+simulator replay used the same verified 120-worker audit and faulted only at
+its intentional terminal record. No Pioneer hardware was used.
+
 ## Warm recurrent convolution and history write pass on TTSim (2026-12-06)
 
 Added a convolution-only warm slice to the recorded-layer fixture and TTSim
