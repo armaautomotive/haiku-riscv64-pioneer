@@ -15,6 +15,26 @@ The experiment was reverted and left no source change. Captured output:
 `/private/tmp/q35-layer19-down-groupfp-signed-output-20261206.bin`. Simulation
 only; not a device run or a tokens/sec measurement.
 
+## Follow-up: separate projection rounding from SiLU (2026-12-06)
+
+Ran the CPU layer-19 gate/up traces through the rewrite's host implementation
+of `DataflowSiluProduct`, then fed that 9,216-value activation to the same
+120-worker TTSim down-projection slice. The SiLU values differ from the CPU
+trace by at most `1.1920929e-07`; Q8_K packing changes 13/36 block-scale words
+but no quantized operand words; the down projection passes all 2,560 outputs
+with maximum absolute error `1.78813934e-07`. This shows those scale-word
+rounding differences alone do not cause the layer failure.
+
+With the TTSim-produced gate/up projections, Q8_K packing changes 26/36
+scales and one operand word. The changed word is in activation block 25; its
+scale changes from `0x3ab18252` to `0x3ab18253`, and input values at lanes 6524
+and 6525 differ from CPU by only `-5.96046448e-08` and `1.1920929e-07` in the
+gate projection, and `-1.49011612e-08` and `-4.47034836e-08` in the up
+projection. The down projection then reproduces the `4.89130616e-05`
+discrepancy. This narrows the cause to gate/up projection rounding before
+SwiGLU/Q8_K; it does not yet identify an arithmetic change that fixes it.
+TTSim only; no hardware or throughput result.
+
 ## Full-model status and layer-19 isolation
 
 The two-position, 32-layer Q4 block-integer TTSim replay has exited. It
