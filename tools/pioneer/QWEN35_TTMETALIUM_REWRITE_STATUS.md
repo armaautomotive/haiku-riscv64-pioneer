@@ -1,5 +1,17 @@
 # Latest offline checks, 2026-12-06
 
+## Sequential warm layers 18–20 (2026-12-06)
+
+Extended matched-input position-one replay through layers 18, 19, and 20 using
+the exact preceding TTSim output and the audited first-position recurrent or
+dense KV state. Layer 18 passes all 2,560 values with maximum error
+`1.43051147e-06`; dense layer 19 fails 368/2,560 values with maximum error
+`5.65797091e-05`; recurrent layer 20 passes with maximum error
+`9.53674316e-07`. All fixture worker/layout audits pass, and each slice
+intentionally faults at its terminal record. These are isolated simulator
+checks; the layer-19 discrepancy and earlier full-boundary failures remain
+open. No Pioneer hardware was used.
+
 ## Layers 16–17 warm replay results (2026-12-06)
 
 Layer 16 passes its matched-input position-one full boundary across all 2,560
