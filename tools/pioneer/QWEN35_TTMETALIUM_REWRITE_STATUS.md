@@ -27,13 +27,23 @@ Substage checks now show:
   `1.07288361e-06` and `5.96046448e-07`.
 - Down projection: with the exact CPU gated activation as input, all 2,560
   outputs pass, maximum error `2.38418579e-07`.
+- Recomputed SiLU using the exact TTSim gate/up projection outputs and the
+  rewrite's `DataflowSiluProduct`: the resulting 9,216 values remain within
+  `7.15255737e-07` of the CPU SiLU trace. Feeding this activation to the
+  isolated TTSim down projection reproduces the FFN discrepancy: 358/2,560
+  rows differ, maximum error `4.89130616e-05`.
+- Comparing CPU and TTSim-derived gated activations after the production
+  Q8_K packer shows 26/36 activation block scales differ (maximum relative
+  difference `8.44649151e-07`), with one packed operand word differing.
+  This strongly points to small upstream projection rounding differences
+  changing Q8_K block scales before the down projection. Direct TTSim SiLU
+  execution is still unverified, so the scale sensitivity is the leading
+  mechanism, not a fully isolated runtime cause.
 
-These matched-input results narrow the remaining FFN discrepancy to the
-SiLU-to-down-projection activation path or its interaction with the complete
-FFN sequence; they do not yet identify the cause. A separate SiLU TTSim run
-failed during worker startup before the operation, so it supplies no numerical
-result. The layer-slice builder and validators now support the prompt fixture's
-425-step stream and isolate the FFN down projection. No hardware was accessed.
+The layer-slice builder and validators now support the prompt fixture's
+425-step stream and isolate the FFN down projection. A separate direct SiLU
+TTSim run failed during worker startup before the operation, so it supplies no
+numerical result. No hardware was accessed.
 
 ## Deployability and hardware gate
 
