@@ -722,7 +722,8 @@ def main():
                                     (args.recorded_layer_fixture / 'attention-output-projection.marker').is_file())
     recurrent_output_projection_slice = bool(layer_slice and
                                     (args.recorded_layer_fixture / 'recurrent-output-projection.marker').is_file())
-    delta_output_slice = bool(layer_slice and (args.recorded_layer_fixture / 'delta-only.marker').is_file())
+    delta_output_slice = bool(layer_slice and ((args.recorded_layer_fixture / 'delta-only.marker').is_file()
+                                               or (args.recorded_layer_fixture / 'delta-readout.marker').is_file()))
     warm_slice = bool(layer_slice and (args.recorded_layer_fixture / 'warm-layer.marker').is_file())
     warm_stateless = bool(warm_slice and (args.recorded_layer_fixture / 'warm-stateless.marker').is_file())
     if (warm_slice and not warm_stateless) != bool(args.recorded_warm_layer_state):

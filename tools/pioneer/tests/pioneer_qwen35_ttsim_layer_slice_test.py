@@ -28,7 +28,8 @@ ffn_only = (sliced / 'ffn-only.marker').is_file()
 context_only = (sliced / 'attention-context.marker').is_file()
 norm_only = (sliced / 'attention-norm.marker').is_file()
 delta_only = (sliced / 'delta-only.marker').is_file()
-assert sum((attention_only, ffn_only, context_only, norm_only, delta_only)) <= 1
+delta_readout = (sliced / 'delta-readout.marker').is_file()
+assert sum((attention_only, ffn_only, context_only, norm_only, delta_only, delta_readout)) <= 1
 projection_markers = [name for name in ('query', 'key', 'value', 'recurrent-output')
                       if (sliced / f'{name}-projection.marker').is_file()]
 attention_output_projection = (sliced / 'attention-output-projection.marker').is_file()
@@ -48,13 +49,13 @@ for kind in ('I', 'O'):
     parts = [tuple(map(int, x[1:])) for x in new if x[0] == kind]
     next_row = 0; banks = set()
     for bank, address, first, rows in parts:
-        alignment = 64 if ((delta_only and kind == 'O')
+        alignment = 64 if (((delta_only or delta_readout) and kind == 'O')
                            or (projection == 'recurrent-output' and kind == 'I')) else 4096
         assert 0 <= bank < 7 and bank not in banks and first == next_row
         assert address % alignment == 0 and rows > 0 and rows % 16 == 0
         banks.add(bank); next_row += rows
     output_rows = (8192 if projection == 'query' else 2560 if attention_only or ffn_only or projection in ('attention-output', 'recurrent-output')
-                   else 4096 if delta_only else 1024 if projection
+                   else 4096 if delta_only or delta_readout else 1024 if projection
                    else 4096 if context_only else 2560 if norm_only else 9216)
     layout_output_rows = 9216 if attention_only or ffn_only else output_rows
     input_rows = 4096 if projection == 'recurrent-output' else 9216
@@ -88,6 +89,10 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
             assert struct.unpack_from('<I', before, 12)[0] == start + step + 1
             struct.pack_into('<I', before, 12, step + 1)
             assert before == after
+            if delta_readout and step + 1 == executed:
+                header = struct.unpack_from('<16I', after)
+                magic, version, actual_core, phase = struct.unpack_from('<4I', after, 64)
+                assert (header[5], magic, version, actual_core, phase) == (0x31534435, 0x31534435, 1, core, 2)
             if step == 0:
                 if projection == 'attention-output':
                     header = struct.unpack_from('<16I', after)
@@ -170,6 +175,16 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                         if first >= 2560:
                             break
                         cropped.append((bank, address, first, min(count_rows, 2560 - first)))
+                    assert cropped == layouts['O']
+                elif delta_readout:
+                    rows, row_bytes, unit, parts = row_space(after, 23)
+                    assert (rows, row_bytes, unit) == (8192, 4, 16)
+                    cropped = []
+                    for bank, address, first, count_rows in parts:
+                        if first + count_rows <= 4096:
+                            continue
+                        begin = max(first, 4096); end = min(first + count_rows, 8192)
+                        cropped.append((bank, address + (begin - first) * 4, begin - 4096, end - begin))
                     assert cropped == layouts['O']
                 else:
                     assert residual_space(after, 2, core) == layouts['O']

@@ -638,3 +638,16 @@ final vocabulary/token-generation path remain open rewrite work. No Pioneer
 hardware was accessed, no physical timings or 100-token/s result exist, and
 model-load/prompt/decode reporting plus clean hardware unload remain
 unverified. Benchmark and Assistant integration remain deferred.
+
+Follow-up: added a dedicated `--delta-readout` slice that stops after the
+normalized/gated GDN output and exposes only its 4,096-value V slice. The
+generated warm layer-5 fixture passes the independent 120-worker record and
+layout audit. A resident-image replay using the layer-4 input and audited
+layer-5 warm state matches the current-source CPU `trace-final_output-5.bin`
+across all 4,096 values, with maximum absolute error `8.34465027e-07`; the
+service also confirms its injected-fault record is intentionally rejected.
+The replay's 7.6 million instructions / 54.6 simulated seconds are simulator
+diagnostics, not physical throughput. This validates the GDN readout boundary
+but does not resolve the small attention-residual difference that the FFN
+amplifies in the full layer. No Pioneer hardware was accessed; end-to-end
+decode, 100-token/s, physical timing, and clean unload remain unverified.

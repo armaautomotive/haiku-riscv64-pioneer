@@ -74,8 +74,8 @@ static bool Mark(const std::string& path) {
 }
 int main(int argc,char** argv) {
     (void)&q35_slice_handoff_fixture_main;
-    if (argc<4 || argc>7) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--ffn-only|--attention-context|--attention-norm|--delta-only|--query-projection|--key-projection|--value-projection|--attention-output-projection|--recurrent-output-projection]\n",argv[0]);return 2;}
-    bool warm=false,attentionOnly=false,ffnOnly=false,attentionContext=false,attentionNorm=false,deltaOnly=false;unsigned projection=0;
+    if (argc<4 || argc>7) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--ffn-only|--attention-context|--attention-norm|--delta-only|--delta-readout|--query-projection|--key-projection|--value-projection|--attention-output-projection|--recurrent-output-projection]\n",argv[0]);return 2;}
+    bool warm=false,attentionOnly=false,ffnOnly=false,attentionContext=false,attentionNorm=false,deltaOnly=false,deltaReadout=false;unsigned projection=0;
     for (int i=4;i<argc;i++) {
         if (!std::strcmp(argv[i],"--warm-state") && !warm) warm=true;
         else if (!std::strcmp(argv[i],"--attention-only") && !attentionOnly) attentionOnly=true;
@@ -83,6 +83,7 @@ int main(int argc,char** argv) {
         else if (!std::strcmp(argv[i],"--attention-context") && !attentionContext) attentionContext=true;
         else if (!std::strcmp(argv[i],"--attention-norm") && !attentionNorm) attentionNorm=true;
         else if (!std::strcmp(argv[i],"--delta-only") && !deltaOnly) deltaOnly=true;
+        else if (!std::strcmp(argv[i],"--delta-readout") && !deltaReadout) deltaReadout=true;
         else if (!std::strcmp(argv[i],"--query-projection") && !projection) projection=1;
         else if (!std::strcmp(argv[i],"--key-projection") && !projection) projection=2;
         else if (!std::strcmp(argv[i],"--value-projection") && !projection) projection=3;
@@ -90,7 +91,7 @@ int main(int argc,char** argv) {
         else if (!std::strcmp(argv[i],"--recurrent-output-projection") && !projection) projection=5;
         else return 2;
     }
-    if (unsigned(attentionOnly)+unsigned(ffnOnly)+unsigned(attentionContext)+unsigned(attentionNorm)+unsigned(deltaOnly)+unsigned(projection!=0)>1) return 2;
+    if (unsigned(attentionOnly)+unsigned(ffnOnly)+unsigned(attentionContext)+unsigned(attentionNorm)+unsigned(deltaOnly)+unsigned(deltaReadout)+unsigned(projection!=0)>1) return 2;
     char* end=nullptr;const unsigned long parsed=std::strtoul(argv[3],&end,10);
     if (!argv[3][0] || *end || parsed>=Layers) return 2;
     const unsigned layer=unsigned(parsed);const std::string source=argv[1],output=argv[2];
@@ -115,10 +116,11 @@ int main(int argc,char** argv) {
                     && adds==2*layer+(attentionOnly?1U:2U)) {finish=step+1;break;}
             }
         }
-        if (deltaOnly && start<DataflowGraphDecodeSteps && record.header[5]==DataflowDeltaShardMagic) {
+        if ((deltaOnly || deltaReadout) && start<DataflowGraphDecodeSteps && record.header[5]==DataflowDeltaShardMagic) {
             DataflowDeltaShardInvocation invocation{};DataflowDynamicRead(record,invocation);
             if (!invocation.Valid() || invocation.program.layer!=layer) return 1;
-            if (invocation.phase==DataflowDeltaShardUpdate) {finish=step+1;break;}
+            if ((deltaOnly && invocation.phase==DataflowDeltaShardUpdate)
+                || (deltaReadout && invocation.phase==DataflowDeltaShardNormalize)) {finish=step+1;break;}
         }
         if (attentionNorm && start<DataflowGraphDecodeSteps && step>=start) {
             finish=step+1;break;
@@ -199,10 +201,15 @@ int main(int argc,char** argv) {
                     DataflowDeltaShardInvocation invocation{};DataflowDynamicRead(record,invocation);
                     if (!invocation.Valid() || invocation.program.layer!=layer
                         || !SliceRows(invocation.program.qkv,DataflowDeltaVBase,DeltaInner,activation)) return 1;
+                } else if (step+1==executed && deltaReadout && record.header[5]==DataflowDeltaShardMagic) {
+                    DataflowDeltaShardInvocation invocation{};DataflowDynamicRead(record,invocation);
+                    if (!invocation.Valid() || invocation.phase!=DataflowDeltaShardNormalize
+                        || invocation.program.layer!=layer
+                        || !SliceRows(invocation.program.qkv,DataflowDeltaVBase,DeltaInner,activation)) return 1;
                 } else return 1;
                 RowSpace& expected=!step?expectedInput:expectedOutput;
                 if (!core) expected=activation;
-                else if ((deltaOnly && step+1==executed) || (projection==5 && !step)
+                else if (((deltaOnly || deltaReadout) && step+1==executed) || (projection==5 && !step)
                     ? std::memcmp(&expected,&activation,sizeof(expected))!=0
                     : !DataflowRowSpaceMatches(expected,activation)) return 1;
             }
@@ -280,7 +287,7 @@ int main(int argc,char** argv) {
     }
     if (std::ferror(oldLayout) || !weights || streams!=DataflowCoreCount
         || (projection==5?!EmitOutputPrefix(newLayout,'I',expectedInput,DeltaInner):!EmitSpace(newLayout,'I',expectedInput))
-        || ((attentionContext || deltaOnly)?!EmitOutputPrefix(newLayout,'O',expectedOutput,DeltaInner)
+        || ((attentionContext || deltaOnly || deltaReadout)?!EmitOutputPrefix(newLayout,'O',expectedOutput,DeltaInner)
             :attentionNorm?!EmitOutputPrefix(newLayout,'O',expectedOutput,Hidden)
             :projection?!EmitOutputPrefix(newLayout,'O',expectedOutput,
                 projection==1?8192:(projection==4 || projection==5)?Hidden:1024)
@@ -312,6 +319,7 @@ int main(int argc,char** argv) {
     if (attentionContext && !Mark(output+"/attention-context.marker")) return 1;
     if (attentionNorm && !Mark(output+"/attention-norm.marker")) return 1;
     if (deltaOnly && !Mark(output+"/delta-only.marker")) return 1;
+    if (deltaReadout && !Mark(output+"/delta-readout.marker")) return 1;
     if (projection && !Mark(output+(projection==1?"/query-projection.marker"
         :projection==2?"/key-projection.marker"
         :projection==3?"/value-projection.marker"
