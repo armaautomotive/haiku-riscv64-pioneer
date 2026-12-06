@@ -5,7 +5,7 @@ import struct
 
 from pioneer_qwen35_ttsim_service_test import (audit_resident_candidate, resident_handoff_payload,
     resident_next_decode_command, resident_position_one_command, standalone_position_one_command,
-    validate_resident_prompt_commands)
+    standalone_prompt_command, validate_resident_prompt_commands)
 
 
 def command(position, count=521):
@@ -53,6 +53,13 @@ def main():
     assert standalone_position_one_command(first) == prompt_command(1, 22, 1, 1)
     short_graph = prompt_command(3, 24, 1, 0, 428)
     assert standalone_position_one_command(short_graph) == prompt_command(3, 24, 1, 1, 428)
+    full_decode = prompt_command(4, 25, 1, 0, 428)
+    full_prompt = prompt_command(4, 25, 1, 0, 425)
+    assert standalone_prompt_command(full_decode, 425) == full_prompt
+    assert standalone_prompt_command(full_prompt, 425) == full_prompt
+    rejected(standalone_prompt_command, full_decode, 424)
+    changed = bytearray(full_decode); changed[40] ^= 1
+    rejected(standalone_prompt_command, changed, 425)
     rejected(standalone_position_one_command, zero)
     rejected(standalone_position_one_command, first[:-1])
     changed = bytearray(first); changed[-1] ^= 1

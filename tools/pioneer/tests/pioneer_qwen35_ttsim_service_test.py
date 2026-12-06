@@ -330,6 +330,33 @@ def standalone_position_one_command(initial):
     return resident_position_one_command(initial, struct.pack('<32I', *words))
 
 
+def standalone_prompt_command(initial, prompt_steps):
+    """Set a simulator full-prompt ticket to its 425/433/…-step stream."""
+    prompt_counts = (425, 433, 497, 521, 529)
+    decode_counts = (428, 436, 500, 524, 532)
+    if len(initial) != 128 or prompt_steps not in prompt_counts:
+        raise ValueError('invalid full-prompt command')
+    words = list(struct.unpack('<32I', initial))
+    trigger, epoch, first, count = words[2:6]
+    marker = 0x40000000 | trigger
+    checksum = 2166136261
+    for word in words[:10]:
+        checksum = ((checksum ^ word) * 16777619) & 0xffffffff
+    if (words[:2] != [0x31444335, 1] or not 0 < trigger <= 0x0fffffff or not epoch
+            or not first or count not in prompt_counts + decode_counts
+            or first + prompt_steps - 1 > 0x0fffffff or not 0 < words[6] <= 1048576
+            or words[7] >= 2 or words[8] >= 248320 or words[9] != 0 or any(words[11:16])
+            or words[10] != checksum
+            or words[16:] != [epoch, (~epoch) & 0xffffffff, marker, (~marker) & 0xffffffff] * 4):
+        raise ValueError('invalid full-prompt command framing')
+    words[5] = prompt_steps
+    checksum = 2166136261
+    for word in words[:10]:
+        checksum = ((checksum ^ word) * 16777619) & 0xffffffff
+    words[10] = checksum
+    return struct.pack('<32I', *words)
+
+
 def validate_resident_prompt_commands(first, second):
     """Validate the two full-count synthetic prompt requests and commits."""
     if len(first) != 128 or len(second) != 128:
@@ -1391,6 +1418,8 @@ def main():
                                     write_bank(bank, address + row * row_bytes, payload[offset:offset + 512])
                             else:
                                 write_bank(bank, address, payload[first * row_bytes:(first + rows) * row_bytes])
+                if full_prompt and not decode:
+                    command = standalone_prompt_command(command, prompt_steps)
                 if warm_slice:
                     command = standalone_position_one_command(command)
             for expected_core, (core, bank, address) in enumerate(streams):

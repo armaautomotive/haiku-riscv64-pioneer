@@ -10,9 +10,9 @@ token `261`, matching the CPU reference, but its final hidden boundary failed:
 maximum scaled error `0.33692944`; RMS error is `0.0804838` across all 2,560
 values (candidate/reference RMS `1.44236` / `1.41117`). The saved candidate output is
 `/private/tmp/q35-q4-candidate-full-decode-20261206/position0-layer31.bin`.
-The replay has started position one and reached graph step 103/428 in Execute
-phase at polling attempt 1,600; the same process remains active at 100% CPU
-after about 115 minutes. Matching the selected token does not qualify the
+The replay has started position one and reached graph step 129/428 in Execute
+phase at polling attempt 2,000; the same process remains active at 98.2% CPU
+after about 119 minutes. Matching the selected token does not qualify the
 failed hidden boundary. Continue polling this same session. This is
 simulator-only evidence; no Pioneer card access, packageable image, valid warm
 output, or decode throughput is established.
@@ -22,13 +22,17 @@ output, or decode throughput is established.
 Enabled snapshots on the 425-record full-model prompt graph. Its final layer
 has no following save record for a safe inter-layer observation, so the
 snapshot validator records the 31 preceding boundaries and the runner saves
-the final hidden output through its normal completion path. The focused
-`pioneer_qwen35_ttsim_prefix_snapshot_test.py` passes, and applying the
-validator to the exact 425-record-per-core prefix of the active 428-record
-fixture returns 31 verified boundaries (first target 14, last target 411).
-This enables a follow-up run to locate the first growing hidden-state drift
-without executing the expensive tied vocabulary projection and Argmax. It is
-still a simulator-only diagnostic; no hardware qualification is implied.
+the final hidden output through its normal completion path. The runner now
+adjusts the standalone command's graph count and checksum from 428 decode
+steps to 425 prompt steps. The focused prefix-snapshot and state-handoff tests
+pass. Applying the validator to the exact 425-record-per-core prefix of the
+active fixture returns 31 verified boundaries (first target 14, last target
+411); a 425-record prompt fixture with a rechecksummed command was prepared at
+`/private/tmp/q35-full-prompt-snapshot-fixture-20261206`. The follow-up
+simulation has not started while the current TTSim process is active. This
+will locate the first growing hidden-state drift without executing the tied
+vocabulary projection and Argmax. It is still simulator-only; no hardware
+qualification is implied.
 
 ## Q4 block-integer candidate removes layer-2 Q8_0 flip (2026-12-06)
 
