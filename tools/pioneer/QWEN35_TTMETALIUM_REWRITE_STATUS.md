@@ -1,5 +1,17 @@
 # Latest offline checks, 2026-12-06
 
+## Sequential warm layers 9 and 10 pass (2026-12-06)
+
+Extended the matched-input position-one TTSim replay through recurrent layers
+9 and 10. Each layer received the exact preceding TTSim hidden output and its
+audited first-position H/D state; independent worker/layout audits passed on
+all 120 workers. Layer 9 matches the CPU boundary across all 2,560 values with
+maximum absolute error `2.38418579e-07`; layer 10 matches with
+`4.76837158e-07`. Each isolated slice then intentionally faults at its
+terminal record. The separate layer-8 warm boundary remains outside the
+`2e-5` tolerance as described below. These are simulator-only results; no
+Pioneer hardware or throughput measurement was used.
+
 ## Layer 8 warm boundary localized (2026-12-06)
 
 Built a position-one layer-8 replay using the exact TTSim layer-7 activation
