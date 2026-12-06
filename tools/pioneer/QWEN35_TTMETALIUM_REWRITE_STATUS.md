@@ -1,4 +1,44 @@
-# Latest offline checks, 2026-12-05
+# Latest offline checks, 2026-12-06
+
+## Warm layer-2 mismatch isolated to its upstream activation (2026-12-06)
+
+Built a fresh CPU-only llama.cpp host library from the checked-out source and
+compiled the standalone layer-reference tool against it. This avoids the older
+generated library that could not load Qwen3.5 metadata. On the pinned 4B GGUF,
+the tool loaded the model and produced the expected warm-position token
+`89598` in controlled continuation runs.
+
+With TTSim's exact position-one layer-1 activation and layer-2 recurrent state
+injected, the CPU layer-2 output matches the TTSim snapshot across all 2,560
+values (maximum error `1.63912773e-07`, zero values outside the `2e-5`
+normalized tolerance). Substituting the CPU position-one layer-2 recurrent
+state while keeping the TTSim activation gives the same pass. The layer-2
+worker arithmetic and that layer's recurrent-state input are therefore not
+the source of the observed warm mismatch.
+
+Using the CPU warm layer-1 activation instead produces the previously observed
+layer-2 error (`2,498/2,560` values outside tolerance; maximum
+`0.00576830`). Comparing CPU traces shows the first consequential quantization
+change: layer-2 Q8_0 activation lane 192 changes from `82` to `83` when its
+source moves from `1.30385458` to `1.30385470`, a `1.2e-7` difference. That
+single lane changes the Q8_0 `ssm_alpha` projection by up to `9.29474831e-4`
+and `ssm_beta` by `5.29766083e-4`. The layer-2 Q8_K QKV input has nine scale
+differences but no changed quantized lanes.
+
+Tracing layer 1 with its TTSim layer-0 activation and TTSim recurrent state
+produces a CPU continuation within `2.38418579e-07` maximum of the TTSim
+layer-1 snapshot. Feeding that CPU layer-1 continuation into layer 2 keeps the
+Q8_0 activation bytes identical and matches the TTSim layer-2 snapshot within
+`1.97440386e-07`. In contrast, the CPU layer-0 activation changes seven
+layer-1 Q8_K block scales (no quantized-lane changes), which shifts the
+layer-1 QKV projection by up to `1.90734863e-06`. This narrows the next rewrite
+target to the tiny CPU/Tensix divergence at warm layer 0 and its propagation
+through layer-1 Q5_K projection scales; the precise layer-0 arithmetic source
+is not yet isolated.
+
+These are controlled offline CPU/TTSim-boundary checks. They do not establish
+full warm-token correctness, physical-card behavior, load/prompt/decode timing,
+clean unload, or the 100 tokens/s target. No Pioneer hardware was accessed.
 
 ## Layer-5 Q5_K model projection against CPU trace (2026-12-05)
 
