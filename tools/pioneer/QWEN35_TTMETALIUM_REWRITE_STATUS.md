@@ -18,6 +18,25 @@ their provenance is resolved. The full replay remains numerically invalid,
 and the current image remains non-packageable. TTSim timing is not decode
 tokens/sec; no Pioneer hardware was accessed.
 
+## Fresh two-position CPU oracle and state recheck (2026-12-06)
+
+Re-ran the standalone CPU oracle into new output directories using the pinned
+GGUF. It again selected token `261` for position zero and `89598` for position
+one. Comparing the saved full TTSim replay against this clean run reproduces
+the same final-hidden errors: position zero max `0.370739102` / RMS
+`0.081839131`, position one max `0.188119173` / RMS `0.0441634168`; TTSim
+selects `1850` at position one. The clean CPU layer-boundary files are
+byte-identical to the prior CPU run, confirming that the end-to-end failure is
+not caused by a stale final-output reference.
+
+Exported fresh recurrent state from the same two-position CPU run. TTSim's
+captured layer-0 first-position state differs from the CPU state consumed by
+position one in 496,389/524,288 delta values (max `1.07288361e-06`, RMS
+`3.98254382e-09`) and 7,318/24,576 convolution values (max `7.62939453e-06`,
+RMS `2.97774442e-07`). These small state differences are confirmed against a
+fresh run, but their arithmetic source remains unresolved. No Pioneer
+hardware was accessed.
+
 ## Deployability gap in the current full-replay candidate
 
 The live full-model TTSim replay uses the compact resident image built by
