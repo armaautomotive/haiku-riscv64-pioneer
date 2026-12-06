@@ -1,5 +1,22 @@
 # Latest offline checks, 2026-12-06
 
+## Warm layer-1 convolution narrowing (2026-12-06)
+
+Compared the paired CPU traces in `/private/tmp/q35-current-layer1-sim-input`
+and `/private/tmp/q35-current-layer1-cpu-input`. Their imported layer-1
+convolution and delta state inputs are byte-identical. The recurrent QKV
+inputs differ on 7,587/8,192 values, with maximum absolute difference
+`1.90734863e-06`; CPU convolution raw outputs then differ by at most
+`4.76837158e-07`, and SiLU outputs by at most `8.94069672e-08`. Alpha and
+beta traces are identical. This narrows the effect of the observed layer-1
+QKV drift when replayed through CPU convolution, but it does not validate the
+Tensix convolution result or explain later full-model divergence.
+
+The existing layer-slice fixture can isolate projections and delta operations,
+but has no convolution-only selector or intermediate QKV/conv output capture.
+Add that simulator evidence path next so the worker result can be compared
+against the same warm CPU trace and state. No device access occurred.
+
 ## Layer-0 RMS and recurrent QKV match on TTSim (2026-12-06)
 
 Corrected the isolated comparison inputs to match the graph fixture's token
