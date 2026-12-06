@@ -36,6 +36,18 @@ target to the tiny CPU/Tensix divergence at warm layer 0 and its propagation
 through layer-1 Q5_K projection scales; the precise layer-0 arithmetic source
 is not yet isolated.
 
+The first-position boundary comparison gives context for that drift: TTSim and
+CPU hidden outputs differ by at most `8.94069672e-08` at layer 0,
+`2.38418579e-07` at layer 1, and `4.76837158e-06` at layer 6. Dense layer 7
+is the first large boundary divergence (`0.00240517` maximum). The captured
+position-zero recurrent state is already not bit-identical to the CPU
+position-one input state at layer 0 (conv maximum `7.62939453e-06`, delta
+maximum `1.07288361e-06`), despite both being close under the previous broad
+state tolerance. The next investigation must compare exact warm layer-0 state
+updates and hidden arithmetic, then retest the Q8_0 lane-192 threshold; the
+existing tolerance leaves these exact state differences and their token
+sensitivity unresolved.
+
 These are controlled offline CPU/TTSim-boundary checks. They do not establish
 full warm-token correctness, physical-card behavior, load/prompt/decode timing,
 clean unload, or the 100 tokens/s target. No Pioneer hardware was accessed.
