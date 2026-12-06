@@ -587,3 +587,12 @@ and 63.7 simulated seconds are simulator diagnostics, not tokens/sec. The
 existing full-layer mismatch remains unresolved and now lies downstream of
 the validated raw GDN output; gated normalization and later layer work still
 need separate CPU comparisons. No hardware was accessed.
+
+The normalized/gated output was then checked against a formula oracle built
+from the captured CPU raw GDN vector, the captured `z` gate projection, and
+the pinned model's `blk.5.ssm_norm.weight` tensor. The worker output differs
+by at most `9.6823673e-07` across 4,096 values, with no errors above `2e-5`.
+This is an independent arithmetic check, not a captured CPU output tensor.
+The remaining `861/2,560` full-layer output mismatches are downstream of the
+raw GDN readout; RecurrentOut projection, residual, and FFN boundaries remain
+to isolate against CPU traces.
