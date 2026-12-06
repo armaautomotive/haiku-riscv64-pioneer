@@ -1,5 +1,23 @@
 # Latest offline checks, 2026-12-06
 
+## Layer 11 dense warm boundary localized (2026-12-06)
+
+The matched-input position-one layer-11 replay imports its audited first-position
+KV state and receives the exact layer-10 TTSim activation. Its full hidden
+boundary fails at 2,424/2,560 values (maximum absolute error `0.00144949555`).
+The attention RMS output matches the CPU trace exactly. The 8,192-value dense
+query-and-gate projection, key projection, and value projection pass with
+maximum errors `6.67572021e-06`, `1.66893005e-06`, and `2.38418579e-06`.
+
+Captured the TTSim attention residual and injected that exact tensor into the
+CPU oracle before the remaining layer operations; the resulting full layer
+matches TTSim within `1.49011612e-07`. This places the layer-11 mismatch before
+the attention residual, in the dense attention/KV path, while the downstream
+normalization and FFN agree when given identical input. The complete warm
+layer remains a numerical failure. The simulator fixture audit was corrected
+to account for its 9,216-row query input allocation and 2,560-row attention
+slice output. No Pioneer hardware was used.
+
 ## Sequential warm layers 9 and 10 pass (2026-12-06)
 
 Extended the matched-input position-one TTSim replay through recurrent layers

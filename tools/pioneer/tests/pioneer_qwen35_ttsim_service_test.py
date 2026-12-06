@@ -1371,7 +1371,7 @@ def main():
                     next_input += rows
                 if next_input != (8192 if conv_output_slice else 2560 if recurrent_gate_projection_slice or recurrent_qkv_projection_slice
                                   or recurrent_alpha_projection_slice or recurrent_beta_projection_slice
-                                  or query_projection_slice or rms_norm_slice
+                                  or rms_norm_slice
                                   or attention_only_slice or ffn_only_slice
                                   or ffn_gate_projection_slice or ffn_up_projection_slice else
                                   4096 if recurrent_output_projection_slice else 9216):

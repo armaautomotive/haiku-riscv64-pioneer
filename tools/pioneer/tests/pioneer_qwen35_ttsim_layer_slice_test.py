@@ -63,7 +63,7 @@ for kind in ('I', 'O'):
                    else 4096 if context_only else 2560 if norm_only else 8192 if conv_only else 9216)
     if projection == 'recurrent-gate':
         output_rows = 4096
-    layout_output_rows = 9216 if attention_only or ffn_only else output_rows
+    layout_output_rows = output_rows
     input_rows = 2560 if (projection in ('recurrent-gate', 'recurrent-qkv', 'recurrent-alpha', 'recurrent-beta')
                           or attention_only or ffn_only or norm_only) else 4096 if projection == 'recurrent-output' else 9216
     if conv_only:
@@ -280,6 +280,14 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                         0x31435635, 0x31435635, 1, core, layer, 0)
                     rows, row_bytes, unit, parts = row_space(after, 21)
                     assert (rows, row_bytes, unit, parts) == (8192, 4, 16, layouts['O'])
+                elif attention_only or ffn_only:
+                    parts = residual_space(after, 2, core)
+                    cropped = []
+                    for bank, address, first, count_rows in parts:
+                        if first >= 2560:
+                            break
+                        cropped.append((bank, address, first, min(count_rows, 2560 - first)))
+                    assert cropped == layouts['O']
                 else:
                     assert residual_space(after, 2, core) == layouts['O']
             magic = struct.unpack_from('<I', after, 20)[0]
