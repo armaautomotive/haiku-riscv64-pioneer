@@ -157,7 +157,9 @@ struct DataflowDenseAttentionRow {
 			float scaled=denominator==0?0.0f:oldFactor*sums[lane];
 			if (f16Accumulator)
 				scaled=PioneerAttentionHalf(PioneerAttentionToHalf(scaled));
-			const float updated=scaled+currentFactor*element;
+			// llama.cpp's F16 path calls ggml_vec_mad_f16, whose ARM
+			// implementation performs a fused half-precision multiply-add.
+			const float updated=PioneerGraphFma(currentFactor,element,scaled);
 			sums[lane]=f16Accumulator
 				?PioneerAttentionHalf(PioneerAttentionToHalf(updated)):updated;
 		}

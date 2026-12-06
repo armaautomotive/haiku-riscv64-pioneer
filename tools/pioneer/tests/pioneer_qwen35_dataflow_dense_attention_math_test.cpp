@@ -26,10 +26,28 @@ static float CpuFlashHalf(float value)
 static void CpuFlashF16Reference(float* sums,const float* query,
 	const uint32_t* key,const uint32_t* value,float& maximum,float& denominator)
 {
-	float score=0;
-	for (unsigned lane=0;lane<DenseHeadWidth;lane++)
-		score+=CpuFlashHalf(query[lane])*DataflowDenseUnpackLane(key,lane);
-	score*=0.0625f;
+	float accumulators[4][8]{};
+	for (unsigned base=0;base<DenseHeadWidth;base+=32)
+		for (unsigned group=0;group<4;group++)
+			for (unsigned lane=0;lane<8;lane++) {
+				const unsigned index=base+group*8+lane;
+				accumulators[group][lane]=CpuFlashHalf(std::fma(
+					CpuFlashHalf(query[index]),DataflowDenseUnpackLane(key,index),
+					accumulators[group][lane]));
+			}
+	for (unsigned lane=0;lane<8;lane++) {
+		accumulators[0][lane]=CpuFlashHalf(accumulators[0][lane]
+			+accumulators[2][lane]);
+		accumulators[1][lane]=CpuFlashHalf(accumulators[1][lane]
+			+accumulators[3][lane]);
+		accumulators[0][lane]=CpuFlashHalf(accumulators[0][lane]
+			+accumulators[1][lane]);
+	}
+	const float t0=accumulators[0][0]+accumulators[0][4];
+	const float t1=accumulators[0][1]+accumulators[0][5];
+	const float t2=accumulators[0][2]+accumulators[0][6];
+	const float t3=accumulators[0][3]+accumulators[0][7];
+	const float score=((t0+t1)+(t2+t3))*0.0625f;
 	float old=0,current=1;
 	if (denominator==0) maximum=score;
 	else if (score>maximum) {
@@ -40,8 +58,11 @@ static void CpuFlashF16Reference(float* sums,const float* query,
 		current=std::exp(score-maximum);
 	}
 	for (unsigned lane=0;lane<DenseHeadWidth;lane++) {
-		const float scaled=denominator==0?0.0f:CpuFlashHalf(old*sums[lane]);
-		sums[lane]=CpuFlashHalf(scaled+current*DataflowDenseUnpackLane(value,lane));
+		const float oldHalf=CpuFlashHalf(old);
+		const float currentHalf=CpuFlashHalf(current);
+		const float scaled=denominator==0?0.0f:CpuFlashHalf(oldHalf*sums[lane]);
+		sums[lane]=CpuFlashHalf(std::fma(currentHalf,
+			DataflowDenseUnpackLane(value,lane),scaled));
 	}
 	denominator=old*denominator+current;
 }

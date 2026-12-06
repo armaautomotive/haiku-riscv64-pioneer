@@ -3940,6 +3940,17 @@ focused row check matched 2,417/4,096 gated context values with maximum error
 `5.96046448e-08` and RMSE `1.97990297e-09`. This is an offline numerical
 comparison, not an end-to-end token match.
 
+The online value update now uses one fused multiply-add followed by F16
+rounding, matching the pinned CPU `ggml_vec_mad_f16` path. The focused row
+reference and dense-worker reference now model the pinned four-group F16 Q·K
+reduction, F16 softmax factors, and fused value update. The focused dense
+attention suite passes under ASan/UBSan, including shard coverage, graph
+recording, row arithmetic, worker output, and compile guards. This remains
+component evidence: the compact resident TTSim image predates this edit, and
+this workspace has no configured Haiku SDK/toolchain to rebuild it. Rerun the
+full warm replay against the updated image before claiming the dense-layer
+mismatch is fixed. No card was accessed or throughput measured.
+
 The flash score helper is compiled into a separate dispatch object so the
 linker places it in the resident image's dispatch region. An initial manual
 `-mno-relax` size probe produced `.text=0xed6c`, above the `0xe000` limit.

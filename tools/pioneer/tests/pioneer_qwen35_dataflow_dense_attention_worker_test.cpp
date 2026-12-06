@@ -4,6 +4,7 @@
 #include "../PioneerQwen35DataflowBlackholeDenseAttentionWorker.h"
 
 #include <assert.h>
+#include <cmath>
 #include <cstring>
 
 using namespace PioneerQwen35;
@@ -228,11 +229,29 @@ int main()
 			std::memcpy(packedValue,
 				kv+((kvHead+DenseKeyHeads)*contextLength+at)*DenseHeadWidth,
 				DataflowDenseAttentionHeadBytes);
-			float score=0;
-			for (unsigned lane=0;lane<DenseHeadWidth;lane++)
-				score+=CpuFlashHalf(query[lane])
-					*DataflowDenseUnpackLane(packedKey,lane);
-			score*=0.0625f;
+			float scoreAccumulators[4][8]{};
+			for (unsigned base=0;base<DenseHeadWidth;base+=32)
+				for (unsigned group=0;group<4;group++)
+					for (unsigned lane=0;lane<8;lane++) {
+						const unsigned index=base+group*8+lane;
+						scoreAccumulators[group][lane]=CpuFlashHalf(std::fma(
+							CpuFlashHalf(query[index]),
+							DataflowDenseUnpackLane(packedKey,index),
+							scoreAccumulators[group][lane]));
+					}
+			for (unsigned lane=0;lane<8;lane++) {
+				scoreAccumulators[0][lane]=CpuFlashHalf(
+					scoreAccumulators[0][lane]+scoreAccumulators[2][lane]);
+				scoreAccumulators[1][lane]=CpuFlashHalf(
+					scoreAccumulators[1][lane]+scoreAccumulators[3][lane]);
+				scoreAccumulators[0][lane]=CpuFlashHalf(
+					scoreAccumulators[0][lane]+scoreAccumulators[1][lane]);
+			}
+			const float t0=scoreAccumulators[0][0]+scoreAccumulators[0][4];
+			const float t1=scoreAccumulators[0][1]+scoreAccumulators[0][5];
+			const float t2=scoreAccumulators[0][2]+scoreAccumulators[0][6];
+			const float t3=scoreAccumulators[0][3]+scoreAccumulators[0][7];
+			const float score=((t0+t1)+(t2+t3))*0.0625f;
 			float old=0,current=1;
 			if (denominator==0) maximum=score;
 			else if (score>maximum) {
@@ -242,11 +261,13 @@ int main()
 				old=1;
 				current=PioneerQ38PrepareNegativeExp(score-maximum);
 			}
+			const float oldHalf=CpuFlashHalf(old);
+			const float currentHalf=CpuFlashHalf(current);
 			for (unsigned lane=0;lane<DenseHeadWidth;lane++) {
 				const float scaled=denominator==0?0.0f:
-					CpuFlashHalf(old*expected[lane]);
-				expected[lane]=CpuFlashHalf(scaled+current
-					*DataflowDenseUnpackLane(packedValue,lane));
+					CpuFlashHalf(oldHalf*expected[lane]);
+				expected[lane]=CpuFlashHalf(std::fma(currentHalf,
+					DataflowDenseUnpackLane(packedValue,lane),scaled));
 			}
 			denominator=old*denominator+current;
 		}
