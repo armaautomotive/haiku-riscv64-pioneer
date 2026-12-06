@@ -35,6 +35,17 @@ discrepancy. This narrows the cause to gate/up projection rounding before
 SwiGLU/Q8_K; it does not yet identify an arithmetic change that fixes it.
 TTSim only; no hardware or throughput result.
 
+Built a second isolated Q4 candidate with group-wise float accumulation and
+replayed the layer-19 gate and up projections. They pass all 9,216 outputs at
+maximum errors `9.53674316e-07` and `8.34465027e-07`; the generated SwiGLU
+activation is within `8.34465027e-07` of CPU. Q8_K still changes one operand
+word in block 25 even though that block's scale now matches exactly. At lane
+6525, the CPU gated value quantizes from `-33.5000125` to `-34`, while the
+candidate value quantizes from `-33.4999932` to `-33`. This confirms the
+remaining block-25 mismatch is a near-halfway quantization crossing caused by
+small gate/up projection errors. Group-wise accumulation does not resolve it.
+The image and exports are simulator-only and non-loadable.
+
 ## Full-model status and layer-19 isolation
 
 The two-position, 32-layer Q4 block-integer TTSim replay has exited. It
