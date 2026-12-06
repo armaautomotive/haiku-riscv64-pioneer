@@ -4004,3 +4004,14 @@ position zero and started the warm position-one replay. Its hidden comparison,
 warm token, and terminal worker audit are still pending. Do not treat this
 single-position pass as proof of a complete two-position decode, hardware
 correctness, or performance.
+
+The captured first-position state contains the expected 24 recurrent D/H
+pairs and 8 dense K/V pairs, with all state sizes and the worker-audit marker
+verified. Compared with the saved CPU input state for position one, the
+recurrent states remain within the prior tolerance through layers 0–7 and
+first diverge at layer 8 (conv max `0.0408887863`, delta max `0.0306868553`).
+All 56 current D/H/K files are byte-identical to the earlier TTSim
+`full-run-state-first` capture. The dense-attention change therefore fixes the
+position-zero final hidden comparison without changing the recurrent state
+that feeds the warm decode. Warm output is still pending; this state difference
+is not yet a result for the warm token or final hidden tensor.
