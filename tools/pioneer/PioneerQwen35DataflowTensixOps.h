@@ -11,6 +11,9 @@
 #include "PioneerQwen35DataflowTensixPhases.h"
 #include "PioneerQwen35DataflowActivationSums.h"
 #include "PioneerQ38ProjectionInput.h"
+#ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
+#include "PioneerQwen35DataflowQ4BlockCandidate.h"
+#endif
 #ifdef PIONEER_QWEN35_QUEUED_COMPUTE
 #include "PioneerQwen35DataflowQueuedInput.h"
 #endif
@@ -79,6 +82,13 @@ class DataflowBlackholeTensixOps {
 	DataflowBlackholeTensixEmitter fEmitter;
 	bool fBound=false,fSetup=false,fOutputActive=false,fSharedActivationSums=false;
 	unsigned fNextBlock=0;
+#ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
+	static PioneerQwen35Q4BlockCandidateState* Q4CandidateState()
+	{
+		return reinterpret_cast<PioneerQwen35Q4BlockCandidateState*>(
+			static_cast<uintptr_t>(PioneerQwen35Q4BlockCandidateScratchAddress));
+	}
+#endif
 
 	static volatile uint32_t* Words(uint32_t address)
 	{
@@ -171,6 +181,49 @@ class DataflowBlackholeTensixOps {
 		return true;
 	}
 
+#ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
+	static float Binary32(uint32_t bits)
+	{
+		union { uint32_t u; float f; } value={bits};
+		return value.f;
+	}
+	static uint32_t FloatBits(float bits)
+	{
+		union { uint32_t u; float f; } value;
+		value.f=bits;
+		return value.u;
+	}
+
+	__attribute__((noinline)) bool FinishQ4Block(
+		const uint8_t* weightPage,unsigned weightBytes,uint32_t activationScale)
+	{
+		const unsigned scaleMagnitude=activationScale&0x7fffffff;
+		if (scaleMagnitude && (scaleMagnitude<0x2f800000
+			|| scaleMagnitude>0x47800000)) return false;
+		const float inputScale=Binary32(activationScale);
+		auto* state=Q4CandidateState();
+		for (unsigned row=0;row<16;row++) {
+			PioneerQwen35Q4BlockParameters p{};
+			if (!PioneerQwen35Q4BlockParametersAt(weightPage,weightBytes,row,0,p))
+				return false;
+			uint32_t dBits=0,dminBits=0;
+			if (!PioneerQ38BinaryScale(p.d,1,dBits)
+				|| !PioneerQ38BinaryScale(p.dmin,1,dminBits)) return false;
+			volatile float weightScale=Binary32(dBits)*inputScale;
+			volatile float minimumScale=-Binary32(dminBits)*inputScale;
+			volatile float dotTerm=weightScale*float(state->integerDot[row]);
+			volatile float minimumTerm=minimumScale*float(state->integerMinimum[row]);
+			volatile float blockTerm=dotTerm+minimumTerm;
+			volatile float output=state->outputAccumulator[row]+blockTerm;
+			union { float f; uint32_t u; } outputBits={output};
+			if ((outputBits.u&0x7f800000)==0x7f800000)
+				return false;
+			state->outputAccumulator[row]=output;
+		}
+		return true;
+	}
+#endif
+
 	bool LoadActivationPanel(unsigned type,unsigned block,unsigned panel,
 		const PioneerQ38ProjectionInput& input,uint32_t& scale,int& sum)
 	{
@@ -221,7 +274,12 @@ public:
 			fSetup=true;
 		}
 		if (!InitOutputAccumulator()) return false;
-		fNextBlock=0; fOutputActive=true;
+		fNextBlock=0;
+#ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
+		auto* state=Q4CandidateState();
+		for (unsigned row=0;row<16;row++) state->outputAccumulator[row]=0.0f;
+#endif
+		fOutputActive=true;
 		return true;
 	}
 
@@ -252,7 +310,12 @@ public:
 		const auto& input=*reinterpret_cast<const PioneerQ38ProjectionInput*>(inputPage);
 		for (unsigned panel=0;panel<panels;panel++) {
 			const bool loadMetadata=type==14 || !(panel&1);
-			if (loadMetadata && !LoadAffine(type,weightPage,weightBytes,panel))
+#ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
+			const bool q4Candidate=type==12;
+#else
+			const bool q4Candidate=false;
+#endif
+			if (loadMetadata && !q4Candidate && !LoadAffine(type,weightPage,weightBytes,panel))
 				return false;
 			uint32_t scale=0; int sum=0;
 			if (!LoadActivationPanel(type,block,panel,input,scale,sum)) return false;
@@ -275,11 +338,41 @@ public:
 				const int32_t dot=int32_t(dots[row]);
 				if (dot<-262144 || dot>262144) return false;
 			}
-			DataflowTensixPrepareAffineMetadata(fEmitter,loadMetadata);
-			if (!fEmitter.Good()) return false;
-			if (!PioneerQ38SfpuAccumulator<DataflowBlackholeTensixEmitter,true>(
-				fEmitter,affineType,block==0 && panel==0,loadMetadata,scale,sum)
-				|| !fEmitter.Good()) return false;
+#ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
+			if (q4Candidate) {
+				auto* state=Q4CandidateState();
+				if (panel==0) for (unsigned row=0;row<16;row++) {
+					state->integerDot[row]=0;
+					state->integerMinimum[row]=0;
+				}
+				if (!(panel&1)) {
+					for (unsigned row=0;row<16;row++)
+						state->previousDot[row]=int32_t(dots[row]);
+					state->previousSum=sum;
+				} else {
+					const unsigned group=panel/2;
+					const int pairedSum=state->previousSum+sum;
+					if (pairedSum<-4096 || pairedSum>4096) return false;
+					// Eight groups of paired, bounded matrix dots stay below 2^31;
+					// the matching weighted activation sums stay below 2^22.
+					for (unsigned row=0;row<16;row++) {
+						PioneerQwen35Q4BlockParameters p{};
+						if (!PioneerQwen35Q4BlockParametersAt(weightPage,weightBytes,row,group,p))
+							return false;
+						const int32_t dot=state->previousDot[row]+int32_t(dots[row]);
+						state->integerDot[row]+=int32_t(p.scale)*dot;
+						state->integerMinimum[row]+=int32_t(p.minimum)*pairedSum;
+					}
+				}
+			} else
+#endif
+			{
+				DataflowTensixPrepareAffineMetadata(fEmitter,loadMetadata);
+				if (!fEmitter.Good()) return false;
+				if (!PioneerQ38SfpuAccumulator<DataflowBlackholeTensixEmitter,true>(
+					fEmitter,affineType,block==0 && panel==0,loadMetadata,scale,sum)
+					|| !fEmitter.Good()) return false;
+			}
 #ifdef PIONEER_QWEN35_DEVICE_DISPATCH
 			if (trace) {
 				// The accumulator drained above. Sample raw FP32, then restore
@@ -294,6 +387,10 @@ public:
 			}
 #endif
 		}
+#ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
+		if (type==12 && !FinishQ4Block(weightPage,weightBytes,input.scale[0]))
+			return false;
+#endif
 		fNextBlock++;
 		return true;
 	}
@@ -303,13 +400,25 @@ public:
 		if (!fOutputActive || !fProgram || !outputPage
 			|| bytes!=DataflowOutputPageBytes || fNextBlock!=fProgram->blocks
 			|| !fEmitter.Good()) return false;
+#ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
+		if (fProgram->type!=12) {
+			DataflowTensixSelectReadback(fEmitter,true);
+			if (!fEmitter.Good()) return false;
+		}
+#else
 		DataflowTensixSelectReadback(fEmitter,true);
 		if (!fEmitter.Good()) return false;
-		volatile uint32_t* values=Words(TensixOutputReadback);
+#endif
 		auto* output=reinterpret_cast<volatile uint32_t*>(outputPage);
 		bool finite=true;
 		for (unsigned row=0;row<16;row++) {
-			const uint32_t value=values[row];
+#ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
+			const uint32_t value=fProgram->type==12
+				?FloatBits(Q4CandidateState()->outputAccumulator[row])
+				:Words(TensixOutputReadback)[row];
+#else
+			const uint32_t value=Words(TensixOutputReadback)[row];
+#endif
 			if ((value&0x7f800000)==0x7f800000) finite=false;
 			output[row]=value;
 		}

@@ -149,6 +149,8 @@ markers=('qwen35_resident_graph_service_main()', 'DataflowResidentServiceRun<IO,
     'DataflowWorkerExecuteAuthorized(', 'qwen35_shared_compute_coordinate(',
     'PioneerQwen35SharedActivationCompute(', 'DataflowBlackholeTensixOps::TensixMatmul(',
     'DataflowBindLocalContext(')
+if (out/'q4-block-integer-candidate.marker').is_file():
+    markers+=('DataflowBlackholeTensixOps::FinishQ4Block(',)
 total=1024
 for marker in markers:
     matches=[(frame,kind) for name,frame,kind in entries if marker in name]

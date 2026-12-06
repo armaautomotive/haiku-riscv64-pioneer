@@ -23,6 +23,8 @@ def main():
                         help='compile normal cycle-counter profiling; do not execute in ttsim')
     parser.add_argument('--dense-kv-pair', action='store_true',
                         help='compile the recorder-only K/V projection pairing variant')
+    parser.add_argument('--q4-block-integer-candidate', action='store_true',
+                        help='compile the Q4 block integer arithmetic candidate for unprofiled TTSim only')
     parser.add_argument('--qualification', action='store_true',
                         help='build the matching standalone qualification service, compile-only')
     parser.add_argument('--ttsim-qualification', action='store_true',
@@ -36,6 +38,8 @@ def main():
         parser.error('qualification is restricted to the normal-counter compile-only image unless explicitly simulator-only')
     if args.dense_kv_pair and args.qualification:
         parser.error('dense K/V pairing is restricted to the resident rewrite witness')
+    if args.q4_block_integer_candidate and (args.profiled_compile_only or args.qualification):
+        parser.error('Q4 block integer candidate is restricted to the unprofiled resident TTSim witness')
     if not args.output.is_absolute() or args.output.exists() or args.output.is_symlink():
         parser.error('output must be a new absolute directory')
     root = Path(__file__).resolve().parent
@@ -58,6 +62,8 @@ def main():
         (args.output / 'ttsim-qualification.marker').touch(exist_ok=False)
     if args.dense_kv_pair:
         (args.output / 'dense-kv-pair.marker').touch(exist_ok=False)
+    if args.q4_block_integer_candidate:
+        (args.output / 'q4-block-integer-candidate.marker').touch(exist_ok=False)
 
     flags = ('-std=c++17 -Oz -Wall -Wextra -Werror -ffreestanding -fno-exceptions '
              '-fno-rtti -fno-stack-protector -fno-pic -fno-pie -fno-builtin '
@@ -75,6 +81,8 @@ def main():
         defines.append('PIONEER_QWEN35_DENSE_KV_PAIR_COMPILE_ONLY')
     if not args.profiled_compile_only:
         defines.append('PIONEER_QWEN35_TTSIM_UNPROFILED_COMPILE_ONLY')
+    if args.q4_block_integer_candidate:
+        defines.append('PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE')
     includes = ['-I' + str(root), '-I' + str(sdk / 'headers'), '-idirafter', str(sdk / 'headers/posix')]
     files = [('service.o', 'PioneerQwen35DataflowServiceImage.cpp'),
              ('flash-service.o', 'PioneerQwen35DataflowFlashScore.cpp'),

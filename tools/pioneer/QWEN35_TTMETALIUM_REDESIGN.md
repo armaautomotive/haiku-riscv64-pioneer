@@ -740,3 +740,26 @@ activations, but remains offline arithmetic only: it has not been implemented
 on a Tensix worker, run in TTSim, or checked through a full layer. It is a
 concrete candidate for a compile-guarded compute-path prototype; it does not
 resolve the full-layer mismatch or the layer-7 activation-threshold drift.
+
+## Q4 block integer candidate on 120-worker TTSim (2026-12-05)
+
+The candidate is now implemented in the resident compute worker behind
+`PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE`. Tensix MVMUL continues to produce
+every 16-value panel dot; each worker's RISC-V core pairs adjacent panel dots,
+accumulates the Q4 group scale/minimum in integers for one 256-value block,
+and applies the Q4_K and Q8_K block scales. The compact builder rejects this
+option for profiled or qualification images and emits an explicit marker for
+the non-loadable unprofiled TTSim image. The 260-byte per-worker state is
+64-byte aligned and statically bounded to the unused L1 range between queue
+records and weights.
+
+The matching dense-K/V image passed the compact builder, including its
+`8112/8192` resident stack envelope with the candidate helper counted. A
+layer-5 recurrent-gate projection slice then passed on all 120 TTSim workers.
+Against the captured same-input CPU trace, all 4,096 values are within the
+`2e-5` scaled tolerance (maximum absolute error `1.90734863e-06`, RMS
+`1.97523858e-07`); the error statistics match the offline candidate oracle.
+The default compact image also builds with the candidate macro absent and
+retains its `8016/8192` stack envelope. These are one-projection simulator
+results. The full layer, warm decode, physical hardware, and 100 tokens/s
+remain unverified.

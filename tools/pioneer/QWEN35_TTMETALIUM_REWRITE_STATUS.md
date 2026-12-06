@@ -1,5 +1,40 @@
 # Latest offline checks, 2026-12-05
 
+## Q4 block integer candidate on 120-worker TTSim (2026-12-05)
+
+Implemented the block-level integer candidate in the resident compute worker.
+Each Q4_K/Q8_K panel dot is still produced by Tensix MVMUL; the per-core
+RISC-V worker accumulates each pair of 16-value panels with the Q4 group
+scale/minimum, then applies the block weight and activation scales. The path
+is behind `PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE`, which the compact
+builder permits only in its explicitly marked, unprofiled, non-loadable
+TTSim image. Its 260-byte working state occupies the statically bounded,
+64-byte-aligned per-core L1 gap after queue records and before the weight
+buffer.
+
+The matched dense-K/V resident image built with GCC16 RV32 tooling and header
+stubs; its resident graph stack envelope is `8112/8192` bytes, including the
+new block-finalization helper. On the pinned matrix-exploration TTSim
+(`libttsim.so` SHA-256
+`1dbc4a6b269aa743870dcb7be5d89e9c6db142f27140296ea68bc00e41ec6d67`), the
+layer-5 recurrent-gate projection slice completed across 120 workers and
+passed the terminal intentional-fault check. All 4,096 outputs passed the
+`2e-5` scaled tolerance against the same-input CPU trace: maximum absolute
+error `1.90734863e-06`, RMS `1.97523858e-07`, with 3,452 non-bit-identical
+values. This matches the offline block-accumulation oracle and improves on
+the existing panel-order maximum error `3.33786011e-06` / RMS
+`3.70608686e-07`.
+
+A first combined-image attempt used the old dense-K/V marker with a candidate
+image compiled without that feature and failed before reaching the projection.
+Rebuilding with the matching `--dense-kv-pair` option fixed the image/fixture
+mismatch; the successful run used the generated matching marker. The normal
+compact image was rebuilt separately with the candidate macro absent and
+passed its link, instruction, and stack checks (`8016/8192` bytes). This is
+one projection boundary only: the full layer and two-position decode remain
+numerically unresolved; no Pioneer hardware, physical throughput, clean
+hardware unload, or 100-token/s result is established.
+
 ## Q4_K block-level integer accumulation oracle (2026-12-05)
 
 Using the authenticated recurrent-gate weights, the exact normalized input,

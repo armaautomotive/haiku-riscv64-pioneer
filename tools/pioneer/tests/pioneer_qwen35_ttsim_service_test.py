@@ -692,6 +692,9 @@ def main():
             or (dense_kv_marker.exists() and not dense_kv_marker.is_file())):
         parser.error('invalid dense K/V pair image marker')
     dense_kv_paired = dense_kv_marker.is_file()
+    q4_block_candidate = (args.image / 'q4-block-integer-candidate.marker').is_file()
+    if q4_block_candidate and (not args.ttsim_unprofiled or args.compact_qualification):
+        parser.error('Q4 block integer candidate can execute only in the unprofiled resident TTSim image')
     if dense_kv_paired and not args.recorded_layer_fixture:
         parser.error('dense K/V pair image requires a matching recorded numerical fixture')
     if ((args.resident_export_state or args.resident_import_state or args.resident_position_one_command)
@@ -1065,7 +1068,13 @@ def main():
                     raise RuntimeError(f'core {core}: corrupt template did not fault: {words}')
                 continue
             if words[5:8] != (1, 0, 0) or words[15] != core:
-                raise RuntimeError(f'core {core}: service failed startup: {words}')
+                progress = struct.unpack('<8I', read(bar + 0xab300, 32))
+                roles = struct.unpack('<16I', read(role_address, 64))
+                graph = struct.unpack('<16I', read(bar + 0xab100, 64))
+                program = struct.unpack('<16I', read(bar + 0xaa000, 64))
+                raise RuntimeError(f'core {core}: service failed startup: {words}; '
+                                   f'graph_progress={progress}; role_mailbox={roles}; '
+                                   f'graph_command={graph}; program_prefix={program}')
             if resident_templates is not None and (read(bar + 0xab550, 16) != bytes(4) + bytes([0xa5]) * 12
                                                     or read(bar + 0xab580, 4) != bytes(4)):
                 raise RuntimeError(f'core {core}: resident initialization did not run')
