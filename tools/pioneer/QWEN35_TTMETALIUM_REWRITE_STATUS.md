@@ -4383,3 +4383,22 @@ fixture record intentionally faults after output capture. TTSim reported
 23,800,000 instructions over 173.4 simulated seconds; this is not decode
 tokens/sec and does not establish a correct end-to-end warm decode. No Pioneer
 hardware was accessed.
+
+### Matched-state warm layers 1–2 diagnosis (2026-12-06)
+
+The full warm replay's layer-2 mismatch was reproduced with isolated
+same-input references. When the CPU oracle imports the exact TTSim layer-1
+activation and first-position state, simulated layer 2 matches all 2,560 CPU
+outputs within `1.63912773e-07` maximum absolute error. Against the ordinary
+CPU warm trace, the same TTSim layer-2 output differs by `0.00576853752`
+maximum / `0.000647043272` RMS; the CPU layer-1 activation entering that path
+differs from the TTSim activation by only `9.53674316e-07` maximum.
+
+With the exact TTSim layer-0 output and first-position layer-1 state injected,
+the CPU layer-1 output differs from TTSim by `2.38418579e-07` maximum, and
+both resulting layer-1 convolution and delta states are byte-identical. The
+large layer-2 boundary error therefore disappears when its input activation
+is matched; it does not indicate a layer-2 recurrence failure. The remaining
+issue is the small upstream hidden-activation numerical difference and its
+sensitivity through later layers. All checks were simulator/offline oracle
+work; no Pioneer hardware or throughput was measured.
