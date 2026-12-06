@@ -17,7 +17,8 @@
 static constexpr std::array<const char*,22> traceNames={"attn_norm","linear_attn_qkv_mixed",
     "z","beta","alpha","gate","conv_output_raw","conv_output_silu",
     "final_output","linear_attn_out","attn_residual","attn_post_norm","ffn_out",
-    "ffn_gate","ffn_up","ffn_swiglu",nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
+    "ffn_gate","ffn_up","ffn_swiglu","q_conv_predelta","k_conv_predelta",
+    "v_conv_predelta",nullptr,nullptr,nullptr};
 static constexpr std::array<const char*,22> denseTraceNames={"attn_norm","Qcur_full",
     "gate_reshaped","attn_pregate","gate_sigmoid","attn_gated","attn_output",
     "attn_residual","attn_post_norm","ffn_out",nullptr,nullptr,nullptr,
@@ -25,6 +26,22 @@ static constexpr std::array<const char*,22> denseTraceNames={"attn_norm","Qcur_f
     "Kcur_projected","Vcur_projected"};
 static const char* TraceName(unsigned layer,size_t index) {
     return layer%4==3?denseTraceNames[index]:traceNames[index];
+}
+static bool ReadLogicalF32(ggml_tensor* tensor,std::vector<float>& values) {
+    if (tensor->type!=GGML_TYPE_F32) return false;
+    const int64_t count=ggml_nelements(tensor);
+    if (count<=0 || count>32768) return false;
+    values.resize(size_t(count));
+    for (int64_t i3=0,linear=0;i3<tensor->ne[3];i3++)
+        for (int64_t i2=0;i2<tensor->ne[2];i2++)
+            for (int64_t i1=0;i1<tensor->ne[1];i1++)
+                for (int64_t i0=0;i0<tensor->ne[0];i0++,linear++) {
+                    const size_t offset=size_t(i0)*tensor->nb[0]+size_t(i1)*tensor->nb[1]
+                        +size_t(i2)*tensor->nb[2]+size_t(i3)*tensor->nb[3];
+                    ggml_backend_tensor_get(tensor,&values[size_t(linear)],offset,sizeof(float));
+                    if (!std::isfinite(values[size_t(linear)])) return false;
+                }
+    return true;
 }
 struct Capture {std::array<std::array<float,2560>,32> layers{};std::array<bool,32> gotLayer{};
     std::array<float,9216> replacement{};unsigned replaceLayer=32,traceLayer=32,replacementCount=2560;
@@ -115,7 +132,8 @@ static bool Callback(ggml_tensor* tensor,bool ask,void* opaque) {
     if (ask) return isLayer || logits || convState || deltaState || denseKey || denseValue || forceKey || forceValue
         || warmProjection>=0
         || replaceIntermediate || traceIndex<traceNames.size();
-    if (tensor->type!=GGML_TYPE_F32 || !ggml_is_contiguous(tensor)) return false;
+    const bool stridedQkvTrace=traceIndex>=16 && traceIndex<=18;
+    if (tensor->type!=GGML_TYPE_F32 || (!ggml_is_contiguous(tensor) && !stridedQkvTrace)) return false;
     if (warmProjection>=0) {
         const unsigned index=unsigned(warmProjection);auto& values=capture.forceWarmQkv[index];
         if (capture.forcedWarmQkv[index] || values.empty() || ggml_nelements(tensor)!=int64_t(values.size())
@@ -177,9 +195,15 @@ static bool Callback(ggml_tensor* tensor,bool ask,void* opaque) {
     }
     if (traceIndex<traceNames.size()) {
         const int64_t count=ggml_nelements(tensor);
-        if (count<=0 || count>32768 || ggml_nbytes(tensor)!=size_t(count)*sizeof(float)) return false;
-        auto& target=capture.trace[traceIndex];target.resize(size_t(count));
-        ggml_backend_tensor_get(tensor,target.data(),0,target.size()*sizeof(float));
+        if (count<=0 || count>32768) return false;
+        auto& target=capture.trace[traceIndex];
+        if (stridedQkvTrace) {
+            if (!ReadLogicalF32(tensor,target)) return false;
+        } else {
+            if (ggml_nbytes(tensor)!=size_t(count)*sizeof(float)) return false;
+            target.resize(size_t(count));
+            ggml_backend_tensor_get(tensor,target.data(),0,target.size()*sizeof(float));
+        }
         capture.gotTrace[traceIndex]=true;return true;
     }
     if (logits) {

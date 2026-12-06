@@ -1,5 +1,21 @@
 # Latest offline checks, 2026-12-05
 
+## GDN Q/K normalization trace (2026-12-05)
+
+Extended the standalone CPU oracle to export the logical values of the
+non-contiguous `q_conv_predelta`, `k_conv_predelta`, and `v_conv_predelta`
+views. The current helper compiled against the current host llama/ggml build
+and captured all three layer-5 tensors from the pinned 4B GGUF. A host replay
+of the Tensix `DataflowDeltaNormalizeQk` routine on the CPU `conv_output_silu`
+input produced zero bit differences against the CPU Q/K traces after applying
+the CPU GDN query scale (`1/sqrt(128)`). This checks the head grouping, norm
+epsilon clamp, and scale placement when both paths receive identical
+convolution values; it does not show that the TTSim projection/convolution
+produces those same values. The normalization math is therefore not the
+current mismatch target. Next compare the TTSim layer-5 QKV projection and
+convolution outputs to these new CPU traces, then revisit recurrent dot/update
+accumulation only if the upstream inputs match. No Pioneer hardware was used.
+
 ## Post-attention normalization boundary and NEON-order probe (2026-12-05)
 
 Added an isolated `--ffn-norm` layer fixture so the post-attention RMS output
