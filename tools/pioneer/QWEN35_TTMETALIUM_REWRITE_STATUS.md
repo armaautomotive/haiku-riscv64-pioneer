@@ -4372,3 +4372,14 @@ fixture's terminal record intentionally faults after the result is captured.
 TTSim reported 23,800,000 instructions over 173.0 simulated seconds; this is
 not decode tokens/sec. This matched-input layer pass does not resolve the
 known full warm-decode divergence. No Pioneer hardware was accessed.
+
+### Warm layer-26 matched-input replay (2026-12-06)
+
+The isolated warm layer-26 fixture passed its record/layout audit and ran on
+all 120 TTSim workers. As in layer 25, the CPU oracle used the exact preceding
+TTSim activation and the saved first-position recurrent state. All 2,560
+outputs match within `9.53674316e-06` maximum absolute error. The terminal
+fixture record intentionally faults after output capture. TTSim reported
+23,800,000 instructions over 173.4 simulated seconds; this is not decode
+tokens/sec and does not establish a correct end-to-end warm decode. No Pioneer
+hardware was accessed.
