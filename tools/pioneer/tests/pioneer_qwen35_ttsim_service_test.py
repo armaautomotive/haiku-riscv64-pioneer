@@ -722,6 +722,8 @@ def main():
                                     (args.recorded_layer_fixture / 'attention-output-projection.marker').is_file())
     recurrent_output_projection_slice = bool(layer_slice and
                                     (args.recorded_layer_fixture / 'recurrent-output-projection.marker').is_file())
+    recurrent_gate_projection_slice = bool(layer_slice and
+                                    (args.recorded_layer_fixture / 'recurrent-gate-projection.marker').is_file())
     delta_output_slice = bool(layer_slice and ((args.recorded_layer_fixture / 'delta-only.marker').is_file()
                                                or (args.recorded_layer_fixture / 'delta-readout.marker').is_file()))
     warm_slice = bool(layer_slice and (args.recorded_layer_fixture / 'warm-layer.marker').is_file())
@@ -744,6 +746,8 @@ def main():
         parser.error('delta-only fixture and recurrent output mode must match')
     if recurrent_output_projection_slice != args.recorded_recurrent_output_projection:
         parser.error('recurrent output fixture and projection mode must match')
+    if recurrent_gate_projection_slice != args.recorded_z_output:
+        parser.error('recurrent gate projection fixture and Z output mode must match')
     if context_projection_slice != args.recorded_context_projection_output:
         parser.error('attention output projection requires its marked context-projection fixture and output mode')
     if args.recorded_export_actual and (not args.recorded_layer_fixture or args.recorded_warm_layer_reference
@@ -1254,7 +1258,8 @@ def main():
                         at += count
             if layer_slice:
                 values = args.recorded_layer_input.read_bytes()
-                input_rows = 4096 if context_projection_slice or recurrent_output_projection_slice else 2560
+                input_rows = (4096 if context_projection_slice or recurrent_output_projection_slice
+                              else 2560)
                 if len(values) != input_rows * 4:
                     raise ValueError(f'isolated layer input must contain {input_rows} floats')
                 if any(not math.isfinite(value) for (value,) in struct.iter_unpack('<f', values)):
@@ -1281,7 +1286,8 @@ def main():
                     if count:
                         write_bank(bank, address, values[first * 4:(first + count) * 4])
                     next_input += rows
-                if next_input != (4096 if recurrent_output_projection_slice else 9216):
+                if next_input != (2560 if recurrent_gate_projection_slice else
+                                  4096 if recurrent_output_projection_slice else 9216):
                     raise ValueError('incomplete isolated layer input layout')
                 if warm_slice and not warm_stateless:
                     if not (args.recorded_warm_layer_state / 'worker-audit-complete.marker').is_file():

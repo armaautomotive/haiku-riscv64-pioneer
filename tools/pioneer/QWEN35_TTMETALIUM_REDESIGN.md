@@ -651,3 +651,26 @@ diagnostics, not physical throughput. This validates the GDN readout boundary
 but does not resolve the small attention-residual difference that the FFN
 amplifies in the full layer. No Pioneer hardware was accessed; end-to-end
 decode, 100-token/s, physical timing, and clean unload remain unverified.
+
+## Layer-5 recurrent gate projection boundary (2026-12-05)
+
+Added a recurrent-gate projection fixture and its independent layout and
+service checks. The 4,096-row gate projection slice passes the 120-worker
+record/layout audit. A separate attention-RMS slice matches the same-input CPU
+trace exactly across 2,560 values. Feeding that exact normalized input to the
+gate projection produces a maximum absolute difference of `3.33786011e-06`
+over the 4,096 gate outputs (`3,787` values differ; RMS error
+`3.70608686e-07`). The first measured divergence is therefore the recurrent
+gate matrix result itself, after an identical normalized input reaches the
+projection. Its precise arithmetic source remains to be isolated.
+
+The rest of the layer-5 boundary checks now separate cleanly: raw GDN output
+matches the CPU trace within `6.51925802e-09`; normalized/gated GDN output
+differs by at most `8.34465027e-07`; RecurrentOut using the exact simulator
+GDN vector matches its CPU projection within `4.47034836e-08`; and residual
+addition matches the sum of the injected input and simulator projection within
+`1.78813934e-07`. The gate projection difference propagates to a `5.60283661e-06`
+RecurrentOut difference and the existing `8.18222761e-05` full-layer output
+mismatch. These are simulator/reference checks, not physical timings. No
+Pioneer hardware was accessed; full decode, two valid warm outputs, 100-token/s,
+physical timing, and clean unload remain unverified.

@@ -30,7 +30,7 @@ norm_only = (sliced / 'attention-norm.marker').is_file()
 delta_only = (sliced / 'delta-only.marker').is_file()
 delta_readout = (sliced / 'delta-readout.marker').is_file()
 assert sum((attention_only, ffn_only, context_only, norm_only, delta_only, delta_readout)) <= 1
-projection_markers = [name for name in ('query', 'key', 'value', 'recurrent-output')
+projection_markers = [name for name in ('query', 'key', 'value', 'recurrent-output', 'recurrent-gate')
                       if (sliced / f'{name}-projection.marker').is_file()]
 attention_output_projection = (sliced / 'attention-output-projection.marker').is_file()
 assert len(projection_markers) + int(attention_output_projection) <= 1
@@ -57,8 +57,10 @@ for kind in ('I', 'O'):
     output_rows = (8192 if projection == 'query' else 2560 if attention_only or ffn_only or projection in ('attention-output', 'recurrent-output')
                    else 4096 if delta_only or delta_readout else 1024 if projection
                    else 4096 if context_only else 2560 if norm_only else 9216)
+    if projection == 'recurrent-gate':
+        output_rows = 4096
     layout_output_rows = 9216 if attention_only or ffn_only else output_rows
-    input_rows = 4096 if projection == 'recurrent-output' else 9216
+    input_rows = 2560 if projection == 'recurrent-gate' else 4096 if projection == 'recurrent-output' else 9216
     assert next_row == (layout_output_rows if kind == 'O' else input_rows)
     layouts[kind] = parts
 
@@ -112,6 +114,18 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                         begin = max(first, 4096); end = min(first + count_rows, 8192)
                         cropped.append((bank, address + (begin - first) * 4, begin - 4096, end - begin))
                     assert cropped == layouts['I']
+                elif projection == 'recurrent-gate':
+                    header = struct.unpack_from('<16I', after)
+                    magic, version, actual_core, role, inputs, result_rows = struct.unpack_from('<6I', after, 64)
+                    assert (header[5], magic, version, actual_core, role, inputs, result_rows) == (0x31504635, 0x31504635, 4, core, 12, 2560, 4096)
+                    rows, row_bytes, unit, parts = row_space(after, 78)
+                    assert (rows, row_bytes, unit) == (9216, 4, 16)
+                    cropped = []
+                    for bank, address, first, count_rows in parts:
+                        if first >= 2560:
+                            break
+                        cropped.append((bank, address, first, min(count_rows, 2560 - first)))
+                    assert cropped == layouts['I']
                 elif (source / 'fused-rms-save.marker').is_file():
                     header = struct.unpack_from('<16I', after)
                     magic, version, actual_core = struct.unpack_from('<3I', after, 64)
@@ -123,7 +137,8 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                 if projection:
                     header = struct.unpack_from('<16I', after)
                     magic, version, actual_core, _, _, result_rows = struct.unpack_from('<6I', after, 64)
-                    expected_rows = 8192 if projection == 'query' else 2560 if projection in ('attention-output', 'recurrent-output') else 1024
+                    expected_rows = (8192 if projection == 'query' else 2560 if projection in ('attention-output', 'recurrent-output')
+                                     else 4096 if projection == 'recurrent-gate' else 1024)
                     assert (header[5], magic, actual_core, result_rows) == (0x31504635, 0x31504635, core, expected_rows)
                     rows, row_bytes, unit, parts = row_space(after, 110)
                     if projection == 'key' and rows != 4096:

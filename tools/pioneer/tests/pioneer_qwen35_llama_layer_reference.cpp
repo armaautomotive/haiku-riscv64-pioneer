@@ -28,7 +28,7 @@ static const char* TraceName(unsigned layer,size_t index) {
 }
 struct Capture {std::array<std::array<float,2560>,32> layers{};std::array<bool,32> gotLayer{};
     std::array<float,9216> replacement{};unsigned replaceLayer=32,traceLayer=32,replacementCount=2560;
-    bool replaceAttentionResidual=false,replaceFfnSwiglu=false,replaceAttentionGated=false;
+    bool replaceAttentionResidual=false,replaceFfnSwiglu=false,replaceAttentionGated=false,replaceFinalOutput=false,traceOnly=false;
     std::vector<std::array<float,2560>> forcedLayers;std::array<bool,32> forcedSeen{};
     bool traceRecurrentState=false;
     std::array<std::vector<float>,32> convState{},deltaState{};
@@ -95,7 +95,11 @@ static bool Callback(ggml_tensor* tensor,bool ask,void* opaque) {
     const bool replaceGated=capture.replaceAttentionGated
         && std::sscanf(tensor->name,"attn_gated-%u%c",&gatedLayer,&gatedTrailing)==1
         && gatedLayer==capture.replaceLayer;
-    const bool replaceIntermediate=replaceResidual || replaceSwiglu || replaceGated;
+    unsigned finalOutputLayer=0;char finalOutputTrailing=0;
+    const bool replaceFinal=capture.replaceFinalOutput
+        && std::sscanf(tensor->name,"final_output-%u%c",&finalOutputLayer,&finalOutputTrailing)==1
+        && finalOutputLayer==capture.replaceLayer;
+    const bool replaceIntermediate=replaceResidual || replaceSwiglu || replaceGated || replaceFinal;
     const bool logits=std::strcmp(tensor->name,"result_output")==0;
     size_t traceIndex=traceNames.size();
     if (capture.traceLayer<32) for (size_t i=0;i<traceNames.size();i++) {
@@ -239,6 +243,12 @@ static bool BestToken(const Capture& capture,unsigned& best) {
     }
     return true;
 }
+static bool TraceComplete(const Capture& capture) {
+    if (capture.traceLayer>=32 || !capture.replaced) return false;
+    for (size_t i=0;i<traceNames.size();i++)
+        if (TraceName(capture.traceLayer,i) && !capture.gotTrace[i]) return false;
+    return true;
+}
 static bool Save(const std::string& dir,const std::string& prefix,const Capture& capture,unsigned best) {
     for (unsigned layer=0;layer<capture.layers.size();layer++)
         if (!WriteNew(dir+"/"+prefix+"layer"+std::to_string(layer)+".bin",capture.layers[layer])) return false;
@@ -258,6 +268,7 @@ static bool Save(const std::string& dir,const std::string& prefix,const Capture&
     if (capture.traceLayer<32) for (size_t i=0;i<traceNames.size();i++)
         if (TraceName(capture.traceLayer,i)
             && !WriteNew(dir+"/trace-"+TraceName(capture.traceLayer,i)+"-"+std::to_string(capture.traceLayer)+".bin",capture.trace[i])) return false;
+    if (!capture.gotLogits) return capture.traceOnly && TraceComplete(capture);
     FILE* logitsFile=std::fopen((dir+"/"+prefix+"logits.bin").c_str(),"wbx");if (!logitsFile) return false;
     const bool wrote=std::fwrite(capture.logits.data(),sizeof(float),capture.logits.size(),logitsFile)==capture.logits.size();
     if (std::fclose(logitsFile) || !wrote) return false;
@@ -344,7 +355,7 @@ static bool LoadWarmState(const std::string& dir,Capture& capture,unsigned layer
 }
 int main(int argc,char** argv) {
     if (argc<3) {
-        std::fprintf(stderr,"usage: %s pinned.gguf empty-output-directory [two] [(--replace-layer | --replace-attn-residual | --replace-attn-gated | --replace-ffn-swiglu) N tensor.bin [--trace-layer N | --trace-layer25 | --export-first-kv] | two --replace-first-layers snapshot-directory | two --replace-first-kv layer packed.bin [--replace-layer N tensor.bin] | two --replace-warm-qkv layer directory | two --replace-warm-state layer directory [--trace-layer N] [--replace-layer N tensor.bin] | two --export-warm-state | two --export-first-kv | two --attention-mode f32|f16]\n",argv[0]);return 2;
+        std::fprintf(stderr,"usage: %s pinned.gguf empty-output-directory [two] [(--replace-layer | --replace-attn-residual | --replace-attn-gated | --replace-final-output | --replace-ffn-swiglu) N tensor.bin [--trace-layer N | --trace-layer25 | --export-first-kv] [--trace-only] | two --replace-first-layers snapshot-directory | two --replace-first-kv layer packed.bin [--replace-layer N tensor.bin] | two --replace-warm-qkv layer directory | two --replace-warm-state layer directory [--trace-layer N] [--replace-layer N tensor.bin] | two --export-warm-state | two --export-first-kv | two --attention-mode f32|f16]\n",argv[0]);return 2;
     }
     const bool two=argc>3 && !std::strcmp(argv[3],"two");
     const bool forceWarmState=two && (argc==7 || argc==9 || argc==10 || argc==12)
@@ -367,7 +378,7 @@ int main(int argc,char** argv) {
     const bool alternateAttention=combinedAttention || standaloneAttention;
     const bool traceWarmState=two && argc==5 && !std::strcmp(argv[4],"--export-warm-state");
     const bool traceFirstKv=two && argc==5 && !std::strcmp(argv[4],"--export-first-kv");
-    if (!forceFirst && !forceFirstKv && !forceWarmQkv && !forceWarmState && !alternateAttention && !traceWarmState && !traceFirstKv && argc!=option && argc!=option+3 && argc!=option+4 && argc!=option+5) return 2;
+    if (!forceFirst && !forceFirstKv && !forceWarmQkv && !forceWarmState && !alternateAttention && !traceWarmState && !traceFirstKv && argc!=option && argc!=option+3 && argc!=option+4 && argc!=option+5 && argc!=option+6) return 2;
     Capture capture{},replacement{};
     capture.traceFirstDenseKv=traceFirstKv;
     replacement.traceRecurrentState=traceWarmState;
@@ -397,11 +408,13 @@ int main(int argc,char** argv) {
         && !alternateAttention && !traceWarmState && !traceFirstKv && argc>option) {
         if (std::strcmp(argv[option],"--replace-layer") && std::strcmp(argv[option],"--replace-attn-residual")
             && std::strcmp(argv[option],"--replace-attn-gated")
+            && std::strcmp(argv[option],"--replace-final-output")
             && std::strcmp(argv[option],"--replace-ffn-swiglu")) return 2;
         replacement.replaceAttentionResidual=!std::strcmp(argv[option],"--replace-attn-residual");
         replacement.replaceAttentionGated=!std::strcmp(argv[option],"--replace-attn-gated");
+        replacement.replaceFinalOutput=!std::strcmp(argv[option],"--replace-final-output");
         replacement.replaceFfnSwiglu=!std::strcmp(argv[option],"--replace-ffn-swiglu");
-        if (replacement.replaceAttentionGated) replacement.replacementCount=4096;
+        if (replacement.replaceAttentionGated || replacement.replaceFinalOutput) replacement.replacementCount=4096;
         if (replacement.replaceFfnSwiglu) replacement.replacementCount=9216;
         if (argc==option+4) {
             if (!std::strcmp(argv[option+3],"--trace-layer25")) replacement.traceLayer=25;
@@ -414,8 +427,17 @@ int main(int argc,char** argv) {
             if (!argv[option+4][0] || *traceEnd || trace>=32) return 2;
             replacement.traceLayer=unsigned(trace);
         }
+        if (argc==option+6) {
+            if (std::strcmp(argv[option+3],"--trace-layer")
+                || std::strcmp(argv[option+5],"--trace-only")) return 2;
+            char* traceEnd=nullptr;const unsigned long trace=std::strtoul(argv[option+4],&traceEnd,10);
+            if (!argv[option+4][0] || *traceEnd || trace>=32) return 2;
+            replacement.traceLayer=unsigned(trace);replacement.traceOnly=true;
+        }
         char* end=nullptr;const unsigned long layer=std::strtoul(argv[option+1],&end,10);
-        if (!argv[option+1][0] || *end || layer>=32 || (replacement.replaceAttentionGated && layer%4!=3)) return 2;
+        if (!argv[option+1][0] || *end || layer>=32
+            || (replacement.replaceAttentionGated && layer%4!=3)
+            || (replacement.replaceFinalOutput && layer%4==3)) return 2;
         const int replacementFd=open(argv[option+2],O_RDONLY|O_NOFOLLOW|O_CLOEXEC);if (replacementFd<0) return 1;
         struct stat replacementBefore{},replacementAfter{};
         if (fstat(replacementFd,&replacementBefore) || !S_ISREG(replacementBefore.st_mode)
@@ -452,9 +474,10 @@ int main(int argc,char** argv) {
     }
     config.cb_eval=Callback;config.cb_eval_user_data=&capture;
     llama_context* ctx=llama_init_from_model(model,config);if (!ctx) {llama_model_free(model);close(fd);return 1;}
+    if (capture.traceOnly && (two || !capture.replaceFinalOutput)) {llama_free(ctx);llama_model_free(model);llama_backend_free();close(fd);return 2;}
     llama_token token=42;int result=llama_decode(ctx,llama_batch_get_one(&token,1));
     unsigned firstToken=0,secondToken=0;Capture first{},second{};
-    if (!result && BestToken(capture,firstToken)) {
+    if (!result && (BestToken(capture,firstToken) || (capture.traceOnly && TraceComplete(capture)))) {
         first=std::move(capture);
         if (two) {
             capture=std::move(replacement);token=llama_token(firstToken);
@@ -466,10 +489,17 @@ int main(int argc,char** argv) {
     llama_free(ctx);llama_model_free(model);llama_backend_free();
     const bool stable=!fstat(fd,&after) && SameFile(before,after);
     close(fd);
-    if (result || !stable) return 1;
+    if (result || !stable) {
+        std::fprintf(stderr,"CPU oracle incomplete: decode=%d stable=%d replaced=%d logits=%d traceOnly=%d traceLayer=%u final=%d projection=%d residual=%d\n",
+            result,stable,capture.replaced,capture.gotLogits,capture.traceOnly,capture.traceLayer,
+            capture.gotTrace[8],capture.gotTrace[9],capture.gotTrace[10]);
+        return 1;
+    }
     const std::string dir=argv[2];
     if (!Save(dir,"",first,firstToken) || (two && !Save(dir,"position1-",second,secondToken))) return 1;
-    std::printf("wrote standalone CPU reference argmax %u%s%s; NO PIONEER HARDWARE\n",
+    if (capture.traceOnly)
+        std::printf("wrote standalone CPU reference trace-only with tensor replacement; NO PIONEER HARDWARE\n");
+    else std::printf("wrote standalone CPU reference argmax %u%s%s; NO PIONEER HARDWARE\n",
         firstToken,two?" and next position":"",(forceFirst || forceFirstKv || forceWarmQkv || forceWarmState || (!alternateAttention && !traceWarmState && !traceFirstKv && argc>option))?" with tensor replacement":"");
     return 0;
 }
