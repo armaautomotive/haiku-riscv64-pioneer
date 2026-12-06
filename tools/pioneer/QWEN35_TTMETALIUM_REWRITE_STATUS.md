@@ -3990,28 +3990,36 @@ the saved CPU trace before another arithmetic change. TTSim reported
 `29,900,000` instructions over `211.8` simulated seconds (`141.2 KHz`), which
 is not decode tokens/sec. No Pioneer hardware was accessed.
 
-### Dense-attention F16 full-replay check (2026-12-05, first position passed)
+### Dense-attention F16 full-replay check (2026-12-06, CPU mismatch)
 
-The updated compact, simulator-only candidate is being checked with the
-matching recorded 32-layer, 428-step fixture at both positions. The run uses
-the corresponding position-zero and warm layer/token references and the
-current state-layout map; it is not a Haiku-loadable image and does not touch
-Pioneer hardware. Position zero now returns token `261`, matching its saved
-reference, and all 2,560 final hidden values match exactly (maximum error
-`0`). The terminal 120-worker audit passed and the verified first-position
-state was captured. The same resident simulator fleet has acknowledged
-position zero and started the warm position-one replay. Its hidden comparison,
-warm token, and terminal worker audit are still pending. Do not treat this
-single-position pass as proof of a complete two-position decode, hardware
-correctness, or performance.
+The compact simulator-only candidate ran the 32-layer, 428-step fixture on
+120 workers. Its command-line comparison files were from
+`full-run-diagnostic/`, a previous TTSim replay (tokens `261` and `1850`), not
+the independent CPU oracle. The run therefore established replay consistency,
+not CPU correctness. Position zero returned token `261`, but its saved final
+hidden tensor is byte-identical to the old TTSim output and differs from the
+CPU oracle in all 2,560 values (maximum error `0.370739102`, RMSE
+`0.081839131`). The CPU oracle's position-zero token is also `261`.
 
-The captured first-position state contains the expected 24 recurrent D/H
-pairs and 8 dense K/V pairs, with all state sizes and the worker-audit marker
-verified. Compared with the saved CPU input state for position one, the
-recurrent states remain within the prior tolerance through layers 0–7 and
-first diverge at layer 8 (conv max `0.0408887863`, delta max `0.0306868553`).
-All 56 current D/H/K files are byte-identical to the earlier TTSim
-`full-run-state-first` capture. The dense-attention change therefore fixes the
-position-zero final hidden comparison without changing the recurrent state
-that feeds the warm decode. Warm output is still pending; this state difference
-is not yet a result for the warm token or final hidden tensor.
+The first-position worker audit and state-layout checks passed. The captured
+state has 24 D files (2,097,152 bytes each), 24 H files (98,304 bytes each),
+8 packed K files (4,096 bytes each), and the complete-worker marker. Its 56
+state files are byte-identical to the prior TTSim state. Comparing against the
+CPU state consumed by position one still shows the first recurrent-state
+divergence at layer 8 (conv max `0.0408887863`, delta max `0.0306868553`). In
+the CPU graph, `conv_states` is selected from recurrent memory before the
+separate `conv_state_update`, so this is the position-one input state.
+
+Position one was stopped after capturing warm layers 0–7 because the current
+candidate already failed the CPU final-hidden comparison. The correctly
+prefixed CPU outputs show warm layers 0–1 within `9.53674316e-07` maximum
+error, then layer 2 first diverges (`0.00576853752` max, `0.000647043272`
+RMSE); layer 7 is `0.0231342316` max / `0.00348527373` RMSE. The CPU
+position-one token is `89598`; this run did not reach a warm token or final
+hidden result. The dense-attention change did not improve the end-to-end
+position-zero output. Future full replays must use the CPU oracle's
+`layer31.bin`, `position1-layer31.bin`, `token.txt`, and
+`position1-token.txt`, not the prior TTSim diagnostics.
+
+No Pioneer hardware was accessed. This is not a Haiku-loadable image and
+produces no hardware timing, unload evidence, or decode-rate result.
