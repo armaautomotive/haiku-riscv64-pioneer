@@ -48,9 +48,14 @@ numerical result. No hardware was accessed.
 ## Deployability and hardware gate
 
 The rewrite is still not ready for Pioneer Work mode. Before any card access,
-repeat the strict OS-matched SSH check from `PIONEER_SSH_ACCESS.md`, verify the
-prior diagnostic is terminal, and independently verify the stable driver is
-idle. Full-model output correctness, two valid warm runs, separate load/prompt/
+the strict, pinned Haiku SSH preflight was repeated read-only: hrev99999 was
+reachable; the prior inference/diagnostic process was absent; stable driver55
+reported generation 1, `quiesced0 cold0 active_owner0 open_count1 guard1`; and
+the known 4B and 27B trial locks were absent. The 27B GGUF remains at
+18,973,870,528 bytes and the pinned 4B GGUF at 2,740,937,888 bytes. No model,
+driver, or Tensix operation was issued. Repeat this preflight immediately
+before any future model load. The rewrite is still not ready for Pioneer Work
+mode. Full-model output correctness, two valid warm runs, separate load/prompt/
 decode timings, clean unload, and the 100 decode tokens/sec target remain
 unverified. The 27B setup remains preserved.
 
