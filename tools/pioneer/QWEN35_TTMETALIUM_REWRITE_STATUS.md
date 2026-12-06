@@ -1,5 +1,34 @@
 # Latest offline checks, 2026-12-06
 
+## Deployability gap in the current full-replay candidate
+
+The live full-model TTSim replay uses the compact resident image built by
+`build_qwen35_compact_resident_ttsim.py`; that builder explicitly describes
+its output as a non-packageable witness. The existing
+`build_qwen35_dataflow.py --build-device-dispatch-trial` route cannot include
+the resident-service and delta-shard compile-only prototypes, which it rejects
+as incompatible with that trial build. These artifacts therefore do not form
+a loadable Pioneer candidate. The next rewrite gate is to integrate the
+validated resident graph and role kernels into a production driver/image
+build, then repeat correctness checks against that exact loadable candidate.
+No hardware inference or performance is established by the current replay.
+
+## Full two-position TTSim replay failed (2026-12-06)
+
+The 32-layer, 428-step replay completed both positions on 120 simulated
+workers, using the independent CPU oracle files in
+`/private/tmp/q35-cpu-layer0-state-reference-current/`. Position zero selected
+token `261`, matching the CPU token, but 2,558/2,560 final hidden values failed
+comparison (maximum absolute error `0.370739102`, RMS `0.081839131`). Position
+one selected `1850` instead of CPU token `89598`; 2,559/2,560 final values
+failed (maximum `0.188119173`, RMS `0.0441634168`). The actual token and final
+hidden files are in
+`/private/tmp/q35-current-full-two-position-ttsim-diagnostic/`. The runner
+exited with `diagnostic decodes completed with numerical mismatches; NOT A
+PASS`; diagnostic continuation did not turn these into valid outputs. TTSim
+reported 1,793,000,000 instructions over 13,212.3 simulated seconds
+(135.7 KHz), not decode tokens/sec. No Pioneer hardware was accessed.
+
 ## Sequential warm layers 21–23 pass (2026-12-06)
 
 Matched-input position-one TTSim replays pass consecutively through layers
