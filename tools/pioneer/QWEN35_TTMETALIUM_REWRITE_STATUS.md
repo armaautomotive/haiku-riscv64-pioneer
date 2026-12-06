@@ -3989,3 +3989,18 @@ experiment was reverted. Next isolate GDN gate/update intermediates against
 the saved CPU trace before another arithmetic change. TTSim reported
 `29,900,000` instructions over `211.8` simulated seconds (`141.2 KHz`), which
 is not decode tokens/sec. No Pioneer hardware was accessed.
+
+### Dense-attention F16 full-replay check (2026-12-05, first position passed)
+
+The updated compact, simulator-only candidate is being checked with the
+matching recorded 32-layer, 428-step fixture at both positions. The run uses
+the corresponding position-zero and warm layer/token references and the
+current state-layout map; it is not a Haiku-loadable image and does not touch
+Pioneer hardware. Position zero now returns token `261`, matching its saved
+reference, and all 2,560 final hidden values match exactly (maximum error
+`0`). The terminal 120-worker audit passed and the verified first-position
+state was captured. The same resident simulator fleet has acknowledged
+position zero and started the warm position-one replay. Its hidden comparison,
+warm token, and terminal worker audit are still pending. Do not treat this
+single-position pass as proof of a complete two-position decode, hardware
+correctness, or performance.
