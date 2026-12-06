@@ -29,7 +29,8 @@ context_only = (sliced / 'attention-context.marker').is_file()
 norm_only = (sliced / 'attention-norm.marker').is_file()
 delta_only = (sliced / 'delta-only.marker').is_file()
 delta_readout = (sliced / 'delta-readout.marker').is_file()
-assert sum((attention_only, ffn_only, context_only, norm_only, delta_only, delta_readout)) <= 1
+conv_only = (sliced / 'conv-only.marker').is_file()
+assert sum((attention_only, ffn_only, context_only, norm_only, delta_only, delta_readout, conv_only)) <= 1
 projection_markers = [name for name in ('query', 'key', 'value', 'recurrent-output', 'recurrent-gate',
                                          'recurrent-qkv', 'recurrent-alpha', 'recurrent-beta')
                       if (sliced / f'{name}-projection.marker').is_file()]
@@ -59,12 +60,14 @@ for kind in ('I', 'O'):
                    else 32 if projection in ('recurrent-alpha', 'recurrent-beta')
                    else 2560 if attention_only or ffn_only or projection in ('attention-output', 'recurrent-output')
                    else 4096 if delta_only or delta_readout else 1024 if projection
-                   else 4096 if context_only else 2560 if norm_only else 9216)
+                   else 4096 if context_only else 2560 if norm_only else 8192 if conv_only else 9216)
     if projection == 'recurrent-gate':
         output_rows = 4096
     layout_output_rows = 9216 if attention_only or ffn_only else output_rows
     input_rows = 2560 if (projection in ('recurrent-gate', 'recurrent-qkv', 'recurrent-alpha', 'recurrent-beta')
                           or attention_only or ffn_only or norm_only) else 4096 if projection == 'recurrent-output' else 9216
+    if conv_only:
+        input_rows = 8192
     assert next_row == (layout_output_rows if kind == 'O' else input_rows)
     layouts[kind] = parts
 
@@ -163,6 +166,13 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                             break
                         cropped.append((bank, address, first, min(count_rows, 2560 - first)))
                     assert cropped == layouts['I']
+                elif conv_only:
+                    header = struct.unpack_from('<16I', after)
+                    magic, version, actual_core, actual_layer, position = struct.unpack_from('<5I', after, 64)
+                    assert (header[5], magic, version, actual_core, actual_layer, position) == (
+                        0x31435635, 0x31435635, 1, core, layer, 0)
+                    rows, row_bytes, unit, parts = row_space(after, 21)
+                    assert (rows, row_bytes, unit, parts) == (8192, 4, 16, layouts['I'])
                 elif (source / 'fused-rms-save.marker').is_file():
                     header = struct.unpack_from('<16I', after)
                     magic, version, actual_core = struct.unpack_from('<3I', after, 64)
@@ -180,7 +190,7 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                         assert cropped == layouts['I']
                     else:
                         assert (rows, row_bytes, unit, parts) == (9216, 4, 16, layouts['I'])
-                else:
+                elif not conv_only:
                     assert residual_space(after, 1, core) == layouts['I']
             if step + 1 == executed:
                 if projection:
@@ -263,6 +273,13 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                         begin = max(first, 4096); end = min(first + count_rows, 8192)
                         cropped.append((bank, address + (begin - first) * 4, begin - 4096, end - begin))
                     assert cropped == layouts['O']
+                elif conv_only:
+                    header = struct.unpack_from('<16I', after)
+                    magic, version, actual_core, actual_layer, position = struct.unpack_from('<5I', after, 64)
+                    assert (header[5], magic, version, actual_core, actual_layer, position) == (
+                        0x31435635, 0x31435635, 1, core, layer, 0)
+                    rows, row_bytes, unit, parts = row_space(after, 21)
+                    assert (rows, row_bytes, unit, parts) == (8192, 4, 16, layouts['O'])
                 else:
                     assert residual_space(after, 2, core) == layouts['O']
             magic = struct.unpack_from('<I', after, 20)[0]

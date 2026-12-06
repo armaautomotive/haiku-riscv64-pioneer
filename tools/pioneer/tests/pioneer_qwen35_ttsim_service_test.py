@@ -222,7 +222,8 @@ def validate_isolated_zero_ranges(zeros, weights, streams, inputs, outputs, deco
     return accepted
 
 
-def validate_recorded_state_layout(raw, weights, streams, inputs, outputs, stream_steps, layers, context, first_layer=0):
+def validate_recorded_state_layout(raw, weights, streams, inputs, outputs, stream_steps, layers, context,
+                                  first_layer=0, recurrent_kinds=('H', 'D')):
     """Validate simulator state destinations and reject overlap with the recorded fixture."""
     if (not 1 <= layers <= 32 or not 0 <= first_layer <= 32 - layers
             or not 1 <= context <= 32768 or not 1 <= stream_steps <= 1024):
@@ -247,7 +248,7 @@ def validate_recorded_state_layout(raw, weights, streams, inputs, outputs, strea
             raise ValueError('invalid simulator state layout range')
         groups.setdefault((kind, layer), []).append((bank, address, first, rows, row_bytes))
     expected = {(kind, layer) for layer in range(first_layer, first_layer + layers)
-                for kind in (('K',) if layer % 4 == 3 else ('H', 'D'))}
+                for kind in (('K',) if layer % 4 == 3 else recurrent_kinds)}
     if set(groups) != expected:
         raise ValueError('incomplete simulator state layout')
     protected = [(bank, address, size) for bank, address, size, _ in weights]
@@ -640,6 +641,8 @@ def main():
                         help='compare 4096 Z output rows for an isolated simulator-only layer slice')
     parser.add_argument('--recorded-delta-output', action='store_true',
                         help='compare 4096 recurrent GDN output rows from a delta-only warm slice')
+    parser.add_argument('--recorded-conv-output', action='store_true',
+                        help='compare 8192 recurrent convolution output rows from a conv-only warm slice')
     parser.add_argument('--recorded-rms-output', action='store_true',
                         help='compare 2560 attention-normalization rows for an isolated simulator-only layer slice')
     parser.add_argument('--recorded-scalar-output', action='store_true',
@@ -748,6 +751,7 @@ def main():
                                    (args.recorded_layer_fixture / 'ffn-up-projection.marker').is_file())
     delta_output_slice = bool(layer_slice and ((args.recorded_layer_fixture / 'delta-only.marker').is_file()
                                                or (args.recorded_layer_fixture / 'delta-readout.marker').is_file()))
+    conv_output_slice = bool(layer_slice and (args.recorded_layer_fixture / 'conv-only.marker').is_file())
     rms_norm_slice = bool(layer_slice and ((args.recorded_layer_fixture / 'attention-norm.marker').is_file()
                                            or (args.recorded_layer_fixture / 'ffn-norm.marker').is_file()))
     warm_slice = bool(layer_slice and (args.recorded_layer_fixture / 'warm-layer.marker').is_file())
@@ -759,15 +763,17 @@ def main():
     if layer_slice and (args.recorded_token_reference or args.recorded_warm_layer_reference):
         parser.error('isolated layer replay does not generate tokens')
     if (args.recorded_wide_output or args.recorded_qkv_output or args.recorded_z_output or args.recorded_rms_output
-            or args.recorded_delta_output or args.recorded_scalar_output or args.recorded_kv_projection_output
+            or args.recorded_delta_output or args.recorded_conv_output or args.recorded_scalar_output or args.recorded_kv_projection_output
             or args.recorded_context_projection_output or args.recorded_recurrent_output_projection) and not layer_slice:
         parser.error('wide output requires an isolated simulator-only layer slice')
     if sum((args.recorded_wide_output, args.recorded_qkv_output, args.recorded_z_output, args.recorded_rms_output,
-            args.recorded_delta_output, args.recorded_scalar_output, args.recorded_kv_projection_output,
+            args.recorded_delta_output, args.recorded_conv_output, args.recorded_scalar_output, args.recorded_kv_projection_output,
             args.recorded_context_projection_output, args.recorded_recurrent_output_projection)) > 1:
         parser.error('only one isolated output width may be selected')
     if delta_output_slice != args.recorded_delta_output:
         parser.error('delta-only fixture and recurrent output mode must match')
+    if conv_output_slice != args.recorded_conv_output:
+        parser.error('convolution fixture and recurrent convolution output mode must match')
     if rms_norm_slice != args.recorded_rms_output:
         parser.error('RMS normalization fixture and recorded RMS output mode must match')
     if recurrent_output_projection_slice != args.recorded_recurrent_output_projection:
@@ -1269,7 +1275,8 @@ def main():
                             weights, streams, inputs, outputs, decode_steps, layers, 32)
                             if args.recorded_state_layout else None)
             warm_groups = (validate_recorded_state_layout((directory / 'warm-state-layout.txt').read_text(),
-                           weights, streams, inputs, outputs, decode_steps, 1, 32, layers - 1)
+                           weights, streams, inputs, outputs, decode_steps, 1, 32, layers - 1,
+                           ('H',) if conv_output_slice else ('H', 'D'))
                            if warm_slice and not warm_stateless else None)
             warm_output_groups = None
             if args.recorded_export_warm_state:
@@ -1278,7 +1285,8 @@ def main():
                     raise ValueError('warm recurrent-state output layout is missing')
                 warm_output_groups = validate_recorded_state_layout(
                     warm_output_layout.read_text(), weights, streams, inputs, outputs,
-                    decode_steps, 1, 32, layers - 1)
+                    decode_steps, 1, 32, layers - 1,
+                    ('H',) if conv_output_slice else ('H', 'D'))
                 for key, input_parts in warm_groups.items():
                     for in_bank, in_address, _, in_rows, in_row_bytes in input_parts:
                         for out_bank, out_address, _, out_rows, out_row_bytes in warm_output_groups[key]:
@@ -1329,7 +1337,7 @@ def main():
                         at += count
             if layer_slice:
                 values = args.recorded_layer_input.read_bytes()
-                input_rows = (4096 if context_projection_slice or recurrent_output_projection_slice
+                input_rows = (8192 if conv_output_slice else 4096 if context_projection_slice or recurrent_output_projection_slice
                               else 2560 if recurrent_gate_projection_slice or recurrent_qkv_projection_slice
                               or recurrent_alpha_projection_slice or recurrent_beta_projection_slice
                               or query_projection_slice or rms_norm_slice
@@ -1361,7 +1369,7 @@ def main():
                     if count:
                         write_bank(bank, address, values[first * 4:(first + count) * 4])
                     next_input += rows
-                if next_input != (2560 if recurrent_gate_projection_slice or recurrent_qkv_projection_slice
+                if next_input != (8192 if conv_output_slice else 2560 if recurrent_gate_projection_slice or recurrent_qkv_projection_slice
                                   or recurrent_alpha_projection_slice or recurrent_beta_projection_slice
                                   or query_projection_slice or rms_norm_slice
                                   or attention_only_slice or ffn_only_slice
@@ -1527,7 +1535,7 @@ def main():
                     (state_dir / 'worker-audit-complete.marker').touch(exist_ok=False)
                     print(f'captured first-position simulator state for {layers} layers; '
                           'worker audit only, NO HARDWARE', flush=True)
-                output_rows = (32 if args.recorded_scalar_output else 1024 if args.recorded_kv_projection_output
+                output_rows = (8192 if args.recorded_conv_output else 32 if args.recorded_scalar_output else 1024 if args.recorded_kv_projection_output
                                else 4096 if args.recorded_delta_output
                                else 2560 if args.recorded_rms_output
                                else 4096 if args.recorded_z_output
@@ -1542,7 +1550,7 @@ def main():
                     if count:
                         result[first * 4:(first + count) * 4] = read_bank(bank, address, count * 4)
                     next_row += rows
-                if next_row != (output_rows if args.recorded_recurrent_output_projection or args.recorded_delta_output or args.recorded_rms_output or args.recorded_z_output or args.recorded_qkv_output
+                if next_row != (output_rows if args.recorded_recurrent_output_projection or args.recorded_delta_output or args.recorded_conv_output or args.recorded_rms_output or args.recorded_z_output or args.recorded_qkv_output
                                 or attention_only_slice or ffn_only_slice
                                 or args.recorded_scalar_output or args.recorded_kv_projection_output
                                 or args.recorded_context_projection_output else 9216):

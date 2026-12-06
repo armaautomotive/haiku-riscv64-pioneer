@@ -75,8 +75,8 @@ static bool Mark(const std::string& path) {
 }
 int main(int argc,char** argv) {
     (void)&q35_slice_handoff_fixture_main;
-    if (argc<4 || argc>7) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--ffn-only|--attention-context|--attention-norm|--ffn-norm|--delta-only|--delta-readout|--query-projection|--key-projection|--value-projection|--attention-output-projection|--recurrent-qkv-projection|--recurrent-alpha-projection|--recurrent-beta-projection|--recurrent-output-projection|--recurrent-gate-projection|--ffn-gate-projection|--ffn-up-projection]\n",argv[0]);return 2;}
-    bool warm=false,attentionOnly=false,ffnOnly=false,attentionContext=false,attentionNorm=false,ffnNorm=false,deltaOnly=false,deltaReadout=false;unsigned projection=0;
+    if (argc<4 || argc>7) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--ffn-only|--attention-context|--attention-norm|--ffn-norm|--delta-only|--delta-readout|--conv-only|--query-projection|--key-projection|--value-projection|--attention-output-projection|--recurrent-qkv-projection|--recurrent-alpha-projection|--recurrent-beta-projection|--recurrent-output-projection|--recurrent-gate-projection|--ffn-gate-projection|--ffn-up-projection]\n",argv[0]);return 2;}
+    bool warm=false,attentionOnly=false,ffnOnly=false,attentionContext=false,attentionNorm=false,ffnNorm=false,deltaOnly=false,deltaReadout=false,convOnly=false;unsigned projection=0;
     for (int i=4;i<argc;i++) {
         if (!std::strcmp(argv[i],"--warm-state") && !warm) warm=true;
         else if (!std::strcmp(argv[i],"--attention-only") && !attentionOnly) attentionOnly=true;
@@ -86,6 +86,7 @@ int main(int argc,char** argv) {
         else if (!std::strcmp(argv[i],"--ffn-norm") && !ffnNorm) ffnNorm=true;
         else if (!std::strcmp(argv[i],"--delta-only") && !deltaOnly) deltaOnly=true;
         else if (!std::strcmp(argv[i],"--delta-readout") && !deltaReadout) deltaReadout=true;
+        else if (!std::strcmp(argv[i],"--conv-only") && !convOnly) convOnly=true;
         else if (!std::strcmp(argv[i],"--query-projection") && !projection) projection=1;
         else if (!std::strcmp(argv[i],"--key-projection") && !projection) projection=2;
         else if (!std::strcmp(argv[i],"--value-projection") && !projection) projection=3;
@@ -99,7 +100,7 @@ int main(int argc,char** argv) {
         else if (!std::strcmp(argv[i],"--recurrent-beta-projection") && !projection) projection=11;
         else return 2;
     }
-    if (unsigned(attentionOnly)+unsigned(ffnOnly)+unsigned(attentionContext)+unsigned(attentionNorm)+unsigned(ffnNorm)+unsigned(deltaOnly)+unsigned(deltaReadout)+unsigned(projection!=0)>1) return 2;
+    if (unsigned(attentionOnly)+unsigned(ffnOnly)+unsigned(attentionContext)+unsigned(attentionNorm)+unsigned(ffnNorm)+unsigned(deltaOnly)+unsigned(deltaReadout)+unsigned(convOnly)+unsigned(projection!=0)>1) return 2;
     char* end=nullptr;const unsigned long parsed=std::strtoul(argv[3],&end,10);
     if (!argv[3][0] || *end || parsed>=Layers) return 2;
     const unsigned layer=unsigned(parsed);const std::string source=argv[1],output=argv[2];
@@ -135,6 +136,11 @@ int main(int argc,char** argv) {
             if (!invocation.Valid() || invocation.program.layer!=layer) return 1;
             if ((deltaOnly && invocation.phase==DataflowDeltaShardUpdate)
                 || (deltaReadout && invocation.phase==DataflowDeltaShardNormalize)) {finish=step+1;break;}
+        }
+        if (convOnly && start<DataflowGraphDecodeSteps && record.header[5]==DataflowConvMagic) {
+            DataflowConvInvocation invocation{};DataflowDynamicRead(record,invocation);
+            if (!invocation.Valid() || invocation.layer!=layer || invocation.position!=0) return 1;
+            start=step;finish=step+1;break;
         }
         if (attentionNorm && start<DataflowGraphDecodeSteps && step>=start) {
             if (record.header[5]==DataflowRmsSaveMagic) {
@@ -221,7 +227,14 @@ int main(int argc,char** argv) {
                 || !DataflowStreamRecordStructureValid(record,descriptors[core].binding.epoch,start+step+1,core)) {
                 std::fprintf(stderr,"invalid slice record core=%u step=%u kind=%08x\n",core,step,record.header[5]);return 1;
             }
-            if (!step || (step+1==executed && !attentionContext && !projection)) {
+            if (convOnly && step+1==executed) {
+                DataflowConvInvocation invocation{};DataflowDynamicRead(record,invocation);
+                if (!invocation.Valid() || invocation.layer!=layer || invocation.position!=0
+                    || invocation.qkv.rows!=ConvChannels) return 1;
+                expectedInput=invocation.qkv;
+                expectedOutput=invocation.qkv;
+            }
+            if (!convOnly && (!step || (step+1==executed && !attentionContext && !projection))) {
                 RowSpace activation{};
                 if (!step && (projection==4 || projection==5 || projection==6 || projection==9
                     || projection==10 || projection==11 || ffnProjection) && record.header[5]==DataflowProgramMagic) {
@@ -394,14 +407,17 @@ int main(int argc,char** argv) {
         || ((projection==5 || projection==6)?!EmitOutputPrefix(newLayout,'I',expectedInput,projection==5?DeltaInner:Hidden)
             :(ffnProjection || projection==9 || projection==10 || projection==11)?!EmitOutputPrefix(newLayout,'I',expectedInput,Hidden)
             :(attentionNorm||ffnNorm||attentionOnly||ffnOnly)?!EmitOutputPrefix(newLayout,'I',expectedInput,Hidden)
+            :convOnly?!EmitOutputPrefix(newLayout,'I',expectedInput,ConvChannels)
             :!EmitSpace(newLayout,'I',expectedInput))
         || ((attentionContext || deltaOnly || deltaReadout)?!EmitOutputPrefix(newLayout,'O',expectedOutput,DeltaInner)
             :(attentionNorm||ffnNorm||attentionOnly||ffnOnly)?!EmitOutputPrefix(newLayout,'O',expectedOutput,Hidden)
+            :convOnly?!EmitOutputPrefix(newLayout,'O',expectedOutput,ConvChannels)
             :projection?!EmitOutputPrefix(newLayout,'O',expectedOutput,
                 (projection==1 || projection==9)?8192:(projection==10 || projection==11)?32
                     :(projection==4 || projection==5)?Hidden:projection==6?4096:ffnProjection?Ffn:1024)
             :!EmitSpace(newLayout,'O',expectedOutput))
         || (!warm && (Dense(layer) ? (historyRead.count || stateRead.count)
+                         : convOnly ? !EmitZeroSpace(newLayout,historyRead)
                          : (!EmitZeroSpace(newLayout,historyRead) || !EmitZeroSpace(newLayout,stateRead)))
             )
         || std::fclose(oldLayout) || std::fclose(newLayout)) return 1;
@@ -410,13 +426,14 @@ int main(int argc,char** argv) {
     } else if (warm) {
         FILE* state=std::fopen((output+"/warm-state-layout.txt").c_str(),"wx");
         if (!state || (Dense(layer)?!EmitWarmSpace(state,'K',layer,denseKv)
+                :convOnly?!EmitWarmSpace(state,'H',layer,historyRead)
                 :(!EmitWarmSpace(state,'H',layer,historyRead) || !EmitWarmSpace(state,'D',layer,stateRead)))
             || std::fclose(state)
             || !Mark(output+"/warm-layer.marker")) return 1;
         if (!Dense(layer)) {
             FILE* stateOutput=std::fopen((output+"/warm-state-output-layout.txt").c_str(),"wx");
             if (!stateOutput || !EmitWarmSpace(stateOutput,'H',layer,historyWrite)
-                || !EmitWarmSpace(stateOutput,'D',layer,stateWrite)
+                || (!convOnly && !EmitWarmSpace(stateOutput,'D',layer,stateWrite))
                 || std::fclose(stateOutput)) return 1;
         }
     }
@@ -430,6 +447,7 @@ int main(int argc,char** argv) {
     if (ffnNorm && !Mark(output+"/ffn-norm.marker")) return 1;
     if (deltaOnly && !Mark(output+"/delta-only.marker")) return 1;
     if (deltaReadout && !Mark(output+"/delta-readout.marker")) return 1;
+    if (convOnly && !Mark(output+"/conv-only.marker")) return 1;
     if (projection && !Mark(output+(projection==1?"/query-projection.marker"
         :projection==2?"/key-projection.marker"
         :projection==3?"/value-projection.marker"

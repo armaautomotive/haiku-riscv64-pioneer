@@ -1,5 +1,22 @@
 # Latest offline checks, 2026-12-06
 
+## Warm recurrent convolution and history write pass on TTSim (2026-12-06)
+
+Added a convolution-only warm slice to the recorded-layer fixture and TTSim
+runner. The slice audit verified its single convolution invocation, QKV input
+and output spaces, and recurrent history ranges across all 120 worker records.
+Running the layer-1 position-one replay with the previously audited
+first-position history and TTSim QKV projection matched the CPU continuation's
+`conv_output_silu` trace across 8,192 values, with maximum absolute error
+`5.96046448e-07`. Exported history matched the exact expected shift/update
+across all 24,576 floats with zero mismatches. Artifacts are under
+`/private/tmp/q35-layer1-conv-warm-slice-v2/` and
+`/private/tmp/q35-layer1-conv-state-output-v2/`.
+
+This validates the isolated warm convolution and its recurrent history write
+on TTSim, not the complete recurrent layer, dense-attention layers, full model,
+physical Tensix behavior, unload, or throughput. No Pioneer hardware was used.
+
 ## Warm layer-1 convolution narrowing (2026-12-06)
 
 Compared the paired CPU traces in `/private/tmp/q35-current-layer1-sim-input`
