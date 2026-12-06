@@ -3,6 +3,7 @@
 // a simulator test. The test compares device results with an independent
 // mathematical reference; this utility does not run model inference.
 #include "../PioneerQwen35DataflowSiluProgram.h"
+#include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <string>
@@ -11,7 +12,9 @@
 using namespace PioneerQwen35;
 int main(int argc,char** argv)
 {
-    if (argc!=2) return 2;
+    if (argc!=2 && argc!=4) {
+        std::fprintf(stderr,"usage: %s empty-output-directory [cpu-gate-f32.bin cpu-up-f32.bin]\n",argv[0]);return 2;
+    }
     const unsigned routes[2][Banks]={{786,978,1170,785,977,1169,1361},{786,978,1170,785,977,1169,1361}};
     DataflowSiluProgram program{};
     program.gateSlot=0;
@@ -29,7 +32,16 @@ int main(int argc,char** argv)
     }
     const float gateValues[]={-4.0f,-1.0f,-0.25f,0.0f,0.25f,1.0f,2.0f,4.0f};
     std::vector<float> gate(Ffn),up(Ffn);
-    for (unsigned row=0;row<Ffn;row++) {
+    if (argc==4) {
+        for (unsigned index=0;index<2;index++) {
+            const char* path=argv[2+index];auto& values=index?up:gate;
+            std::ifstream input(path,std::ios::binary);
+            if (!input || !input.read(reinterpret_cast<char*>(values.data()),
+                    std::streamsize(values.size()*sizeof(float)))
+                || input.peek()!=std::char_traits<char>::eof()) return 1;
+            for (float value:values) if (!std::isfinite(value)) return 1;
+        }
+    } else for (unsigned row=0;row<Ffn;row++) {
         gate[row]=gateValues[row%8];
         up[row]=row%3==0?-2.0f:row%3==1?0.5f:3.0f;
     }

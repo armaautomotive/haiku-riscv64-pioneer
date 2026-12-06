@@ -730,6 +730,14 @@ def main():
                                     (args.recorded_layer_fixture / 'recurrent-output-projection.marker').is_file())
     recurrent_gate_projection_slice = bool(layer_slice and
                                     (args.recorded_layer_fixture / 'recurrent-gate-projection.marker').is_file())
+    attention_only_slice = bool(layer_slice and
+                                (args.recorded_layer_fixture / 'attention-only.marker').is_file())
+    ffn_only_slice = bool(layer_slice and
+                          (args.recorded_layer_fixture / 'ffn-only.marker').is_file())
+    ffn_gate_projection_slice = bool(layer_slice and
+                                     (args.recorded_layer_fixture / 'ffn-gate-projection.marker').is_file())
+    ffn_up_projection_slice = bool(layer_slice and
+                                   (args.recorded_layer_fixture / 'ffn-up-projection.marker').is_file())
     delta_output_slice = bool(layer_slice and ((args.recorded_layer_fixture / 'delta-only.marker').is_file()
                                                or (args.recorded_layer_fixture / 'delta-readout.marker').is_file()))
     rms_norm_slice = bool(layer_slice and ((args.recorded_layer_fixture / 'attention-norm.marker').is_file()
@@ -1053,6 +1061,11 @@ def main():
             write(mailbox_address, struct.pack('<16I', *words))
             write(role_address, struct.pack('<16I', 0x31524d35, 2, *([0] * 14)))
             write(handoff_address, bytes(12))
+            # Match DataflowBarrierSetup::Clear before starting the resident
+            # service; libttsim can retain release packets across init cycles.
+            write(bar + 0xab040, bytes(0xc0))
+            if read(bar + 0xab040, 0xc0) != bytes(0xc0):
+                raise RuntimeError(f'core {core}: simulated barrier inbox clear did not read back')
             if resident_templates is not None:
                 template = bytearray(resident_templates[core * 512:(core + 1) * 512])
                 if core == args.resident_corrupt_core:
@@ -1095,9 +1108,11 @@ def main():
                 roles = struct.unpack('<16I', read(role_address, 64))
                 graph = struct.unpack('<16I', read(bar + 0xab100, 64))
                 program = struct.unpack('<16I', read(bar + 0xaa000, 64))
+                release = struct.unpack('<48I', read(bar + 0xab040, 0xc0))
                 raise RuntimeError(f'core {core}: service failed startup: {words}; '
                                    f'graph_progress={progress}; role_mailbox={roles}; '
-                                   f'graph_command={graph}; program_prefix={program}')
+                                   f'graph_command={graph}; program_prefix={program}; '
+                                   f'barrier_packets={release}')
             if resident_templates is not None and (read(bar + 0xab550, 16) != bytes(4) + bytes([0xa5]) * 12
                                                     or read(bar + 0xab580, 4) != bytes(4)):
                 raise RuntimeError(f'core {core}: resident initialization did not run')
@@ -1318,7 +1333,9 @@ def main():
                     if count:
                         write_bank(bank, address, values[first * 4:(first + count) * 4])
                     next_input += rows
-                if next_input != (2560 if recurrent_gate_projection_slice else
+                if next_input != (2560 if recurrent_gate_projection_slice or rms_norm_slice
+                                  or attention_only_slice or ffn_only_slice
+                                  or ffn_gate_projection_slice or ffn_up_projection_slice else
                                   4096 if recurrent_output_projection_slice else 9216):
                     raise ValueError('incomplete isolated layer input layout')
                 if warm_slice and not warm_stateless:
@@ -1496,6 +1513,7 @@ def main():
                         result[first * 4:(first + count) * 4] = read_bank(bank, address, count * 4)
                     next_row += rows
                 if next_row != (output_rows if args.recorded_recurrent_output_projection or args.recorded_delta_output or args.recorded_rms_output or args.recorded_z_output or args.recorded_qkv_output
+                                or attention_only_slice or ffn_only_slice
                                 or args.recorded_scalar_output or args.recorded_kv_projection_output
                                 or args.recorded_context_projection_output else 9216):
                     raise ValueError('incomplete recorded output layout')

@@ -47,7 +47,8 @@ struct Capture {std::array<std::array<float,2560>,32> layers{};std::array<bool,3
     std::array<float,9216> replacement{};unsigned replaceLayer=32,traceLayer=32,replacementCount=2560;
     bool replaceAttentionResidual=false,replaceFfnSwiglu=false,replaceAttentionGated=false,replaceFinalOutput=false,traceOnly=false;
     std::vector<std::array<float,2560>> forcedLayers;std::array<bool,32> forcedSeen{};
-    bool traceRecurrentState=false;
+    bool traceRecurrentState=false,traceInputEmbedding=false,gotInputEmbedding=false;
+    std::array<float,2560> inputEmbedding{};
     std::array<std::vector<float>,32> convState{},deltaState{};
     bool traceFirstDenseKv=false;
     std::array<std::vector<float>,32> denseKey{},denseValue{};
@@ -118,6 +119,8 @@ static bool Callback(ggml_tensor* tensor,bool ask,void* opaque) {
         && finalOutputLayer==capture.replaceLayer;
     const bool replaceIntermediate=replaceResidual || replaceSwiglu || replaceGated || replaceFinal;
     const bool logits=std::strcmp(tensor->name,"result_output")==0;
+    const bool inputEmbedding=capture.traceInputEmbedding
+        && std::strcmp(tensor->name,"model.input_embed")==0;
     size_t traceIndex=traceNames.size();
     if (capture.traceLayer<32) for (size_t i=0;i<traceNames.size();i++) {
         const char* prefix=TraceName(capture.traceLayer,i);if (!prefix) continue;
@@ -129,11 +132,18 @@ static bool Callback(ggml_tensor* tensor,bool ask,void* opaque) {
         if (!std::strcmp(prefix,"Kcur") && tensor->op!=GGML_OP_ROPE) continue;
         if (!std::strcmp(tensor->name,name)) {traceIndex=i;break;}
     }
-    if (ask) return isLayer || logits || convState || deltaState || denseKey || denseValue || forceKey || forceValue
+    if (ask) return isLayer || logits || inputEmbedding || convState || deltaState || denseKey || denseValue || forceKey || forceValue
         || warmProjection>=0
         || replaceIntermediate || traceIndex<traceNames.size();
     const bool stridedQkvTrace=traceIndex>=16 && traceIndex<=18;
     if (tensor->type!=GGML_TYPE_F32 || (!ggml_is_contiguous(tensor) && !stridedQkvTrace)) return false;
+    if (inputEmbedding) {
+        if (capture.gotInputEmbedding || ggml_nelements(tensor)!=2560
+            || ggml_nbytes(tensor)!=capture.inputEmbedding.size()*sizeof(float)) return false;
+        ggml_backend_tensor_get(tensor,capture.inputEmbedding.data(),0,ggml_nbytes(tensor));
+        for (float value:capture.inputEmbedding) if (!std::isfinite(value)) return false;
+        capture.gotInputEmbedding=true;return true;
+    }
     if (warmProjection>=0) {
         const unsigned index=unsigned(warmProjection);auto& values=capture.forceWarmQkv[index];
         if (capture.forcedWarmQkv[index] || values.empty() || ggml_nelements(tensor)!=int64_t(values.size())
@@ -249,6 +259,7 @@ static bool BestToken(const Capture& capture,unsigned& best) {
     if (capture.forceFirstKvLayer<32 && (!capture.forcedKey || !capture.forcedValue)) return false;
     if (capture.forceWarmQkvLayer<32) for (bool got:capture.forcedWarmQkv) if (!got) return false;
     if (capture.forceWarmStateLayer<32) for (bool got:capture.forcedWarmState) if (!got) return false;
+    if (capture.traceInputEmbedding && !capture.gotInputEmbedding) return false;
     if (capture.traceRecurrentState) for (unsigned layer=0;layer<32;layer++) {
         if (layer%4==3) {
             if (!capture.convState[layer].empty() || !capture.deltaState[layer].empty()) return false;
@@ -274,6 +285,8 @@ static bool TraceComplete(const Capture& capture) {
     return true;
 }
 static bool Save(const std::string& dir,const std::string& prefix,const Capture& capture,unsigned best) {
+    if (capture.traceInputEmbedding
+        && !WriteNew(dir+"/model.input_embed.bin",capture.inputEmbedding)) return false;
     for (unsigned layer=0;layer<capture.layers.size();layer++)
         if (!WriteNew(dir+"/"+prefix+"layer"+std::to_string(layer)+".bin",capture.layers[layer])) return false;
     if (capture.traceRecurrentState) for (unsigned layer=0;layer<32;layer++) if (layer%4!=3) {
@@ -379,7 +392,7 @@ static bool LoadWarmState(const std::string& dir,Capture& capture,unsigned layer
 }
 int main(int argc,char** argv) {
     if (argc<3) {
-        std::fprintf(stderr,"usage: %s pinned.gguf empty-output-directory [two] [(--replace-layer | --replace-attn-residual | --replace-attn-gated | --replace-final-output | --replace-ffn-swiglu) N tensor.bin [--trace-layer N | --trace-layer25 | --export-first-kv] [--trace-only] | two --replace-first-layers snapshot-directory | two --replace-first-kv layer packed.bin [--replace-layer N tensor.bin] | two --replace-warm-qkv layer directory | two --replace-warm-state layer directory [--trace-layer N] [--replace-layer N tensor.bin] | two --export-warm-state | two --export-first-kv | two --attention-mode f32|f16]\n",argv[0]);return 2;
+        std::fprintf(stderr,"usage: %s pinned.gguf empty-output-directory [two] [--export-input-embedding | --input-token token --export-input-embedding | (--replace-layer | --replace-attn-residual | --replace-attn-gated | --replace-final-output | --replace-ffn-swiglu) N tensor.bin [--trace-layer N | --trace-layer25 | --export-first-kv] [--trace-only] | two --replace-first-layers snapshot-directory | two --replace-first-kv layer packed.bin [--replace-layer N tensor.bin] | two --replace-warm-qkv layer directory | two --replace-warm-state layer directory [--trace-layer N] [--replace-layer N tensor.bin] | two --export-warm-state | two --export-first-kv | two --attention-mode f32|f16]\n",argv[0]);return 2;
     }
     const bool two=argc>3 && !std::strcmp(argv[3],"two");
     const bool forceWarmState=two && (argc==7 || argc==9 || argc==10 || argc==12)
@@ -402,9 +415,15 @@ int main(int argc,char** argv) {
     const bool alternateAttention=combinedAttention || standaloneAttention;
     const bool traceWarmState=two && argc==5 && !std::strcmp(argv[4],"--export-warm-state");
     const bool traceFirstKv=two && argc==5 && !std::strcmp(argv[4],"--export-first-kv");
-    if (!forceFirst && !forceFirstKv && !forceWarmQkv && !forceWarmState && !alternateAttention && !traceWarmState && !traceFirstKv && argc!=option && argc!=option+3 && argc!=option+4 && argc!=option+5 && argc!=option+6) return 2;
+    const bool inputTokenEmbedding=!two && argc==6 && !std::strcmp(argv[3],"--input-token")
+        && !std::strcmp(argv[5],"--export-input-embedding");
+    const bool traceInputEmbedding=!two && ((argc==4 && !std::strcmp(argv[3],"--export-input-embedding"))
+        || inputTokenEmbedding);
+    if (!forceFirst && !forceFirstKv && !forceWarmQkv && !forceWarmState && !alternateAttention && !traceWarmState && !traceFirstKv && !traceInputEmbedding && argc!=option && argc!=option+3 && argc!=option+4 && argc!=option+5 && argc!=option+6) return 2;
     Capture capture{},replacement{};
     capture.traceFirstDenseKv=traceFirstKv;
+    capture.traceInputEmbedding=traceInputEmbedding;
+    replacement.traceInputEmbedding=traceInputEmbedding;
     replacement.traceRecurrentState=traceWarmState;
     if (forceFirst && !LoadForcedLayers(argv[5],capture)) return 1;
     if (forceFirstKv) {
@@ -429,7 +448,7 @@ int main(int argc,char** argv) {
         }
     }
     if (!forceFirst && (!forceFirstKv || combinedFirstKv) && !forceWarmQkv && (!forceWarmState || combinedWarmState)
-        && !alternateAttention && !traceWarmState && !traceFirstKv && argc>option) {
+        && !alternateAttention && !traceWarmState && !traceFirstKv && !traceInputEmbedding && argc>option) {
         if (std::strcmp(argv[option],"--replace-layer") && std::strcmp(argv[option],"--replace-attn-residual")
             && std::strcmp(argv[option],"--replace-attn-gated")
             && std::strcmp(argv[option],"--replace-final-output")
@@ -499,7 +518,15 @@ int main(int argc,char** argv) {
     config.cb_eval=Callback;config.cb_eval_user_data=&capture;
     llama_context* ctx=llama_init_from_model(model,config);if (!ctx) {llama_model_free(model);close(fd);return 1;}
     if (capture.traceOnly && (two || !capture.replaceFinalOutput)) {llama_free(ctx);llama_model_free(model);llama_backend_free();close(fd);return 2;}
-    llama_token token=42;int result=llama_decode(ctx,llama_batch_get_one(&token,1));
+    llama_token token=42;
+    if (inputTokenEmbedding) {
+        char* tokenEnd=nullptr;const unsigned long parsed=std::strtoul(argv[4],&tokenEnd,10);
+        if (!argv[4][0] || *tokenEnd || parsed>=248320) {
+            llama_free(ctx);llama_model_free(model);llama_backend_free();close(fd);return 2;
+        }
+        token=llama_token(parsed);
+    }
+    int result=llama_decode(ctx,llama_batch_get_one(&token,1));
     unsigned firstToken=0,secondToken=0;Capture first{},second{};
     if (!result && (BestToken(capture,firstToken) || (capture.traceOnly && TraceComplete(capture)))) {
         first=std::move(capture);
@@ -524,6 +551,6 @@ int main(int argc,char** argv) {
     if (capture.traceOnly)
         std::printf("wrote standalone CPU reference trace-only with tensor replacement; NO PIONEER HARDWARE\n");
     else std::printf("wrote standalone CPU reference argmax %u%s%s; NO PIONEER HARDWARE\n",
-        firstToken,two?" and next position":"",(forceFirst || forceFirstKv || forceWarmQkv || forceWarmState || (!alternateAttention && !traceWarmState && !traceFirstKv && argc>option))?" with tensor replacement":"");
+        firstToken,two?" and next position":"",(forceFirst || forceFirstKv || forceWarmQkv || forceWarmState || (!alternateAttention && !traceWarmState && !traceFirstKv && !traceInputEmbedding && argc>option))?" with tensor replacement":"");
     return 0;
 }

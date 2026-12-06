@@ -52,6 +52,33 @@ These are controlled offline CPU/TTSim-boundary checks. They do not establish
 full warm-token correctness, physical-card behavior, load/prompt/decode timing,
 clean unload, or the 100 tokens/s target. No Pioneer hardware was accessed.
 
+## Layer-3 SiLU follow-up and simulator startup failure (2026-12-06)
+
+The layer-3 FFN gate/up projection fixtures each matched their CPU traces,
+and the next isolated operation was gated SiLU using the recorded 9,216-row
+CPU gate and up vectors. The fixture generator compiled and produced the
+expected 120 invocation records and input buffers. An attempted runner bypass
+for the unrelated dense K/V pairing guard exposed a deeper incompatibility:
+the selected graph service requires a valid per-core run descriptor before
+startup, while the standalone SiLU path only supplies direct worker
+invocations. That bypass was removed; the full graph path needs to own this
+operation before it can be tested with that service image.
+
+The selected simulator image did not reach the operation: worker 0 became
+fatal with `(state=6, failure=4, phase=6)` before the runner could submit a
+SiLU command. The same happened with the Dec-4 attention-F16 image and its
+matching role binaries. The role mailboxes had started, but this is not a
+SiLU numerical result; the service/fixture startup path must be made
+compatible before the isolated device calculation can run. The operation was
+not run on Pioneer hardware.
+
+Three host-side checks compiled and passed: SiLU arithmetic over its input
+range, the 120-core invocation/program layout, and the worker's complete
+9,216-row schedule against the high-precision reference. These checks cover
+the host worker and reference math only; they do not validate device SFU
+execution or the complete model. The 100 tokens/s goal and two warm outputs
+remain unverified.
+
 ## Layer-5 Q5_K model projection against CPU trace (2026-12-05)
 
 Built an isolated fixture from the authenticated pinned 4B `blk.5.attn_qkv.weight`
