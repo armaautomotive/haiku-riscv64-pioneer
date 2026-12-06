@@ -4,16 +4,19 @@
 
 Fixed the simulator-only isolated-slice generator so stateless projection
 slices do not require irrelevant recurrent-state zero ranges. Rebuilt the
-version-7 Alpha and Beta projection slices from the authenticated full replay
-and ran each on all 120 TTSim workers using the independent CPU layer-0
-normalized activation. Both 32-row matrix outputs match the CPU projection
-traces: Alpha maximum absolute error `1.90734863e-06`, Beta
-`1.43051147e-06`. This shows the layer-0 scalar projection kernels agree when
-given the same activation; it does not establish that the full graph supplies
-the same normalized activation or explain the remaining state/hidden drift.
-The full replay is still numerically invalid, and the current image remains
-non-packageable. Simulator timing is not decode tokens/sec; no Pioneer
-hardware was accessed.
+version-7 Alpha and Beta projection slices from the authenticated full replay.
+A fresh CPU trace-only run for the token-42 input produced the layer-0
+normalized activation; the saved TTSim token-42 norm output matches it exactly.
+Running both scalar matrix projections on that same activation and comparing
+with the fresh CPU traces passes on all 120 TTSim workers: Alpha maximum
+absolute error `3.33786011e-06`, Beta `1.90734863e-06`. This supports the
+projection kernels for this input but does not explain the remaining full
+replay hidden/state drift. Older two-position CPU trace artifacts have a
+different layer-0 normalization despite identical saved layer-0 boundary
+files, so those internal traces are not used as matched-input references until
+their provenance is resolved. The full replay remains numerically invalid,
+and the current image remains non-packageable. TTSim timing is not decode
+tokens/sec; no Pioneer hardware was accessed.
 
 ## Deployability gap in the current full-replay candidate
 
