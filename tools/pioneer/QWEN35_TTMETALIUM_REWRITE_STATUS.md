@@ -1,5 +1,24 @@
 # Latest offline checks, 2026-12-06
 
+## Layer 8 warm boundary localized (2026-12-06)
+
+Built a position-one layer-8 replay using the exact TTSim layer-7 activation
+and audited first-position H/D state. The 8,192-value recurrent QKV projection
+matches its CPU trace within `4.76837158e-06`; the convolution output matches
+within `5.36441803e-07`; and the 4,096-value GDN readout matches within
+`8.34465027e-07`. RecurrentOut also matches CPU within `8.94069672e-08` when
+the CPU oracle is given the exact TTSim GDN vector.
+
+The full warm layer boundary still fails the strict `2e-5` comparison at
+2,394/2,560 values (maximum `0.00129111111`). Against the CPU continuation
+using the same layer-7 input and imported state, TTSim's GDN output differs by
+at most `8.34465027e-07`; that grows to `7.45356083e-05` at RecurrentOut and
+`7.48634338e-05` at the attention residual. Feeding the exact TTSim attention
+residual into the CPU oracle makes the downstream full layer match TTSim within
+`4.76837158e-07`. This localizes the remaining layer-8 boundary drift to small
+upstream numerical differences amplified by the recurrent projection and FFN;
+it does not establish a strict full-layer pass. No Pioneer hardware was used.
+
 ## Exact-input warm layer-7 dense replay passes (2026-12-06)
 
 The first layer-7 warm replay appeared to fail against a CPU continuation that
