@@ -20,6 +20,24 @@ NEON-order candidate yields 34 out-of-tolerance values (maximum
 was removed; keep `--ffn-norm` as a diagnostic fixture. All runs used TTSim,
 not the Pioneer; they provide no hardware output or throughput evidence.
 
+## GDN SiLU arithmetic probe (2026-12-05)
+
+The host's actual `ggml_vec_silu_f32` uses the ARM NEON exp polynomial and
+`vdivq_f32`, rather than scalar `expf`. A scalar copy of that source matched
+the built ggml CPU SiLU bit-for-bit over the 4,096 captured layer-5 gate
+values. The existing stable reciprocal form differed on 1,965 values
+(maximum `2.38418579e-07`); direct division with the current device exponential
+reduced that to 1,204 values (maximum `1.19209290e-07`).
+
+Neither direct-division TTSim variant improved the full GDN boundary. With
+direct SiLU, the 4,096-value gated output differed from the CPU trace by
+maximum `2.38418579e-07`, compared with `1.63912773e-07` for the existing FMA
+candidate. A port of the exact NEON polynomial also produced
+`2.38418579e-07` maximum error. The attention residual remained within
+`5.24520874e-06`, while post-attention RMS still failed on 35/2,560 values at
+maximum `3.07857990e-05`. The diagnostic candidate was removed; SiLU rounding
+alone does not explain or fix the warm boundary. No hardware was accessed.
+
 ## Explicit fused GDN accumulation candidate (2026-12-05)
 
 Added `--gdn-fma-candidate` to the compact TTSim builder. It compiles an
