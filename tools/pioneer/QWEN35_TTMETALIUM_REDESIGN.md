@@ -682,3 +682,18 @@ This rules out activation quantization and Q8_K packing as the source of the
 gate projection difference. The next localization target is the Q4_K matrix
 dot and its per-group affine accumulation. This remains simulator-only evidence;
 the Pioneer was not accessed.
+
+Follow-up: the Q4_K gate arithmetic was reconstructed from the recorded
+per-core weight assignments and all 4,096 gate outputs. A software emulation
+of the Tensix 16-value panel order and FP32 affine steps matches TTSim
+bit-for-bit across all outputs. A separate emulation of llama.cpp's generic
+Q4_K/Q8_K integer-bucket dot matches the CPU trace within `1.90734863e-06`
+maximum absolute error (`2.38094668e-07` RMS). TTSim versus the CPU trace has
+the previously measured `3.33786011e-06` maximum (`3.70608686e-07` RMS).
+This resolves the gate projection boundary: the Q4_K layout and matrix result
+are consistent, and the remaining small delta follows the different FP32
+accumulation order. It does not explain the full-layer mismatch. The next
+numerical boundary is the recurrent normalization/gating output feeding the
+residual; its simulator output differs from the CPU trace by up to
+`8.34465027e-07`, and the attention residual by up to `5.24520874e-06`.
+No Pioneer hardware was accessed.
