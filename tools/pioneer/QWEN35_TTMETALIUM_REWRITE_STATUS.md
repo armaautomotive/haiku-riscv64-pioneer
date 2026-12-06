@@ -4416,3 +4416,17 @@ observation: layer 8 is where a large recurrent-state divergence first
 appears, while smaller layer-0 rounding differences are already present.
 Their effect on the later Q8_0 threshold remains to be controlled. This is
 offline CPU/TTSim evidence only; no card execution or throughput was measured.
+
+### Layer-2 Q8_0 threshold reproduced (2026-12-06)
+
+Compared fresh CPU traces for layer 2 with ordinary CPU warm activations and
+with the exact TTSim layer-1 output. At normalized activation lane 192, the
+inputs are `1.30385470` and `1.30385458`; the `1.19e-07` change flips exactly
+one Q8_0 quantized lane (`83` versus `82`). The 32 block scales are unchanged.
+The corresponding CPU Q8_0 Alpha projection changes by up to `9.29534435e-04`
+and Beta by `5.29646873e-04`. The layer-2 matrix and recurrence checks already
+pass when both sides receive the TTSim activation. This confirms that the
+large downstream error is triggered by one upstream near-threshold value;
+the unresolved work is matching the small layer-0/1 hidden arithmetic closely
+enough to control that threshold. This is CPU/TTSim diagnostic evidence, not
+hardware inference or throughput.
