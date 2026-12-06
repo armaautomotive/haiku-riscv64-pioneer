@@ -1,5 +1,20 @@
 # Latest offline checks, 2026-12-06
 
+## Follow-up: isolate Q4 down-projection accumulation (2026-12-06)
+
+Rebuilt the unprofiled, non-loadable candidate with Q4 down-projection
+accumulation performed group by group instead of combining all integer group
+dots before applying the floating-point scale. Replayed the exact layer-19
+down-projection fixture on 120 TTSim workers with the TTSim-derived SwiGLU
+activation. It still differs at 358/2,560 outputs with the same maximum
+absolute error, `4.89130616e-05`, as the earlier candidate. The output remains
+finite and in the expected range. This rules out that accumulation regrouping
+as the source of the mismatch; the Q8_K activation representation produced
+from the slightly different gate/up/SwiGLU values remains the leading cause.
+The experiment was reverted and left no source change. Captured output:
+`/private/tmp/q35-layer19-down-groupfp-signed-output-20261206.bin`. Simulation
+only; not a device run or a tokens/sec measurement.
+
 ## Full-model status and layer-19 isolation
 
 The two-position, 32-layer Q4 block-integer TTSim replay has exited. It
