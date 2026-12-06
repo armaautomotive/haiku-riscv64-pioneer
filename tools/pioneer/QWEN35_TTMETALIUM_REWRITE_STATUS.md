@@ -4,10 +4,11 @@
 
 Corrected the isolated comparison inputs to match the graph fixture's token
 42 at position zero. The earlier large layer-0 RMS/QKV mismatches came from
-feeding token 89598 or token 261 into a token-42 fixture; those runs were
-invalid comparisons and are not numerical failures. A standalone CPU trace
-captured layer 0 before replacing layer 31, so the diagnostic replacement
-does not affect the measured layer.
+pairing a warm CPU trace (whose actual position-one input is token 261) with
+the token-42 or token-89598 embedding; those runs were invalid comparisons,
+not numerical failures. A standalone CPU trace captured layer 0 before
+replacing layer 31, so the diagnostic replacement does not affect the
+measured layer.
 
 On the matrix-exploration TTSim, the fused RMS/save output matched the CPU
 layer-0 `attn_norm` trace bit-for-bit across 2,560 values. The following
@@ -16,6 +17,10 @@ maximum absolute error of `7.62939453e-06`. The audited graph slice spans all
 120 workers: 116 matrix projection workers plus four 32-row scalar workers.
 A separate projection-only replay, fed the exact CPU normalized activation,
 also passed all 8,192 values with maximum absolute error `5.7220459e-06`.
+The fused RMS/save and QKV slice also passed for the warm token 261 against its
+natural position-one CPU trace, with maximum absolute error `5.7220459e-06`.
+For recurrent layer 1, a projection-only warm replay passed all 8,192 values
+with maximum absolute error `3.33786011e-06` against the CPU QKV trace.
 The layer-slice audit verifies the records, input/output ranges, and weight
 separation; these simulator runs intentionally fault at their terminal
 record.
@@ -25,6 +30,17 @@ projection on TTSim. They do not validate convolution/recurrent state updates,
 later layers, complete warm-token output, physical-card execution, clean
 unload, load/prompt/decode timing, or the 100 tokens/s target. No Pioneer
 hardware was accessed.
+
+## Live Haiku preflight (2026-12-06)
+
+Strict SSH with the saved Haiku key and pinned Haiku host key succeeded for
+`10.0.0.247`. The process list contained no 27B diagnostic or Qwen inference
+client, `/boot/home/.pioneer-q38-head-csr-exclusive` was absent, and the
+trusted stable driver reported `driver55 tag2026102100010012 generation1
+quiesced0 cold0 active_owner0 open_count1 guard1;CPU_METADATA_ONLY`. This
+clears the required idle preflight at that time only. No driver, model file,
+hardware state, or power state was changed; no card inference was run. Repeat
+the preflight immediately before any future device operation.
 
 ## Warm layer-2 mismatch isolated to its upstream activation (2026-12-06)
 
