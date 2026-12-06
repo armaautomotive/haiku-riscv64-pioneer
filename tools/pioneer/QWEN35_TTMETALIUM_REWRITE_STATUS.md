@@ -1,5 +1,20 @@
 # Latest offline checks, 2026-12-06
 
+## Layer 12 warm boundary localized (2026-12-06)
+
+The matched-input position-one recurrent layer-12 replay receives the exact
+layer-11 TTSim activation and audited first-position H/D state. Its full hidden
+boundary fails at 2,482/2,560 values (maximum absolute error `0.0020251181`).
+The 4,096-value GDN readout matches CPU within `3.57627869e-07`. RecurrentOut
+differs by up to `0.00213104486` when compared with the CPU projection driven by
+the CPU GDN trace, but matches within `7.4505806e-08` when CPU receives the
+exact TTSim GDN vector. The attention residual differs by up to
+`0.00213098526`; replacing it with the exact TTSim residual makes the
+downstream full layer match within `1.2665987e-07`. As with layer 8, this
+localizes the full-boundary drift to small upstream numerical differences
+amplified by recurrent projection and FFN; the complete warm layer remains a
+failure. No Pioneer hardware was used.
+
 ## Layer 11 dense warm boundary localized (2026-12-06)
 
 The matched-input position-one layer-11 replay imports its audited first-position
