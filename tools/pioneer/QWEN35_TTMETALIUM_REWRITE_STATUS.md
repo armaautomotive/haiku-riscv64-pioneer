@@ -1,5 +1,19 @@
 # Latest offline checks, 2026-12-06
 
+## Four consecutive complete warm layers pass on TTSim (2026-12-06)
+
+Extended the complete warm boundary replay through dense-attention layer 3.
+Layers 0–3 now match the CPU continuation across all 2,560 boundary values,
+with maximum absolute errors `4.76837158e-07`, `7.15255737e-07`,
+`8.34465027e-07`, and `2.38418579e-07`, respectively. Layer 0 starts from
+token 261's embedding; each subsequent layer uses the preceding TTSim warm
+activation and imported first-position state. Each slice passed its
+all-120-worker record, memory-range, and weight-separation audit, then
+intentionally faulted at its terminal record. This narrows the reported warm
+drift to a later layer; layer 7 remains unverified. No full-model output,
+physical-card run, unload, or throughput result is established. No Pioneer
+hardware was used.
+
 ## Two consecutive complete warm recurrent layers pass on TTSim (2026-12-06)
 
 Replayed layer 0 from token 261's embedding with imported first-position
