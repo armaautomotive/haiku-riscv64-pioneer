@@ -392,7 +392,7 @@ static bool LoadWarmState(const std::string& dir,Capture& capture,unsigned layer
 }
 int main(int argc,char** argv) {
     if (argc<3) {
-        std::fprintf(stderr,"usage: %s pinned.gguf empty-output-directory [two] [--export-input-embedding | --input-token token --export-input-embedding | (--replace-layer | --replace-attn-residual | --replace-attn-gated | --replace-final-output | --replace-ffn-swiglu) N tensor.bin [--trace-layer N | --trace-layer25 | --export-first-kv] [--trace-only] | two --replace-first-layers snapshot-directory | two --replace-first-kv layer packed.bin [--replace-layer N tensor.bin] | two --replace-warm-qkv layer directory | two --replace-warm-state layer directory [--trace-layer N] [--replace-layer N tensor.bin] | two --export-warm-state | two --export-first-kv | two --attention-mode f32|f16]\n",argv[0]);return 2;
+        std::fprintf(stderr,"usage: %s pinned.gguf empty-output-directory [two] [--export-input-embedding | --input-token token --export-input-embedding | (--replace-layer | --replace-attn-residual | --replace-attn-gated | --replace-final-output | --replace-ffn-swiglu) N tensor.bin [--trace-layer N | --trace-layer25 | --export-first-kv] [--trace-only] | two --replace-first-layers snapshot-directory | two --replace-first-kv layer packed.bin [--replace-layer N tensor.bin] | two --replace-warm-qkv layer directory | two --replace-warm-state layer directory [--trace-layer N] [--replace-layer N tensor.bin] | two --export-warm-state [--trace-layer N] | two --export-first-kv | two --attention-mode f32|f16]\n",argv[0]);return 2;
     }
     const bool two=argc>3 && !std::strcmp(argv[3],"two");
     const bool forceWarmState=two && (argc==7 || argc==9 || argc==10 || argc==12)
@@ -413,7 +413,10 @@ int main(int argc,char** argv) {
     const bool standaloneAttention=two && argc==6 && !std::strcmp(argv[4],"--attention-mode")
         && (!std::strcmp(argv[5],"f32") || !std::strcmp(argv[5],"f16"));
     const bool alternateAttention=combinedAttention || standaloneAttention;
-    const bool traceWarmState=two && argc==5 && !std::strcmp(argv[4],"--export-warm-state");
+    const bool traceWarmLayer=two && argc==7 && !std::strcmp(argv[4],"--export-warm-state")
+        && !std::strcmp(argv[5],"--trace-layer");
+    const bool traceWarmState=two && ((argc==5 && !std::strcmp(argv[4],"--export-warm-state"))
+        || traceWarmLayer);
     const bool traceFirstKv=two && argc==5 && !std::strcmp(argv[4],"--export-first-kv");
     const bool inputTokenEmbedding=!two && argc==6 && !std::strcmp(argv[3],"--input-token")
         && !std::strcmp(argv[5],"--export-input-embedding");
@@ -425,6 +428,11 @@ int main(int argc,char** argv) {
     capture.traceInputEmbedding=traceInputEmbedding;
     replacement.traceInputEmbedding=traceInputEmbedding;
     replacement.traceRecurrentState=traceWarmState;
+    if (traceWarmLayer) {
+        char* traceEnd=nullptr;const unsigned long trace=std::strtoul(argv[6],&traceEnd,10);
+        if (!argv[6][0] || *traceEnd || trace>=32) return 2;
+        replacement.traceLayer=unsigned(trace);
+    }
     if (forceFirst && !LoadForcedLayers(argv[5],capture)) return 1;
     if (forceFirstKv) {
         char* end=nullptr;const unsigned long layer=std::strtoul(argv[5],&end,10);

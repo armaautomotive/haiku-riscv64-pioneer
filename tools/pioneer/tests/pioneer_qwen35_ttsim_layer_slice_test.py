@@ -30,7 +30,7 @@ norm_only = (sliced / 'attention-norm.marker').is_file()
 delta_only = (sliced / 'delta-only.marker').is_file()
 delta_readout = (sliced / 'delta-readout.marker').is_file()
 assert sum((attention_only, ffn_only, context_only, norm_only, delta_only, delta_readout)) <= 1
-projection_markers = [name for name in ('query', 'key', 'value', 'recurrent-output', 'recurrent-gate')
+projection_markers = [name for name in ('query', 'key', 'value', 'recurrent-output', 'recurrent-gate', 'recurrent-qkv')
                       if (sliced / f'{name}-projection.marker').is_file()]
 attention_output_projection = (sliced / 'attention-output-projection.marker').is_file()
 assert len(projection_markers) + int(attention_output_projection) <= 1
@@ -54,13 +54,14 @@ for kind in ('I', 'O'):
         assert 0 <= bank < 7 and bank not in banks and first == next_row
         assert address % alignment == 0 and rows > 0 and rows % 16 == 0
         banks.add(bank); next_row += rows
-    output_rows = (8192 if projection == 'query' else 2560 if attention_only or ffn_only or projection in ('attention-output', 'recurrent-output')
+    output_rows = (8192 if projection in ('query', 'recurrent-qkv') else 2560 if attention_only or ffn_only or projection in ('attention-output', 'recurrent-output')
                    else 4096 if delta_only or delta_readout else 1024 if projection
                    else 4096 if context_only else 2560 if norm_only else 9216)
     if projection == 'recurrent-gate':
         output_rows = 4096
     layout_output_rows = 9216 if attention_only or ffn_only else output_rows
-    input_rows = 2560 if projection == 'recurrent-gate' else 4096 if projection == 'recurrent-output' else 9216
+    input_rows = 2560 if (projection in ('recurrent-gate', 'recurrent-qkv')
+                          or attention_only or ffn_only or norm_only) else 4096 if projection == 'recurrent-output' else 9216
     assert next_row == (layout_output_rows if kind == 'O' else input_rows)
     layouts[kind] = parts
 
@@ -81,12 +82,14 @@ def residual_space(record, mode, core):
     assert (rows, row_bytes, unit) == (9216, 4, 16)
     return parts
 
-zero_expected = set();warm_expected = set()
+zero_expected = set();warm_expected = set();qkv_compute_cores=0;qkv_scalar_cores=0
 with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').open('rb') as replay:
     for core in range(120):
         original.seek((core * count + start) * 2048)
         for step in range(executed):
-            before = bytearray(original.read(2048)); after = replay.read(2048)
+            before = bytearray(original.read(2048))
+            replay.seek((core * records + step) * 2048)
+            after = replay.read(2048)
             assert len(before) == len(after) == 2048
             assert struct.unpack_from('<I', before, 12)[0] == start + step + 1
             struct.pack_into('<I', before, 12, step + 1)
@@ -126,20 +129,54 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                             break
                         cropped.append((bank, address, first, min(count_rows, 2560 - first)))
                     assert cropped == layouts['I']
+                elif (projection == 'recurrent-qkv'
+                      and struct.unpack_from('<16I', after)[5] == 0x31504635):
+                    header = struct.unpack_from('<16I', after)
+                    magic, version, actual_core, role, inputs, result_rows = struct.unpack_from('<6I', after, 64)
+                    expected_rows, expected_role = (8192, 13) if core < 116 else (32, 8)
+                    assert (header[5], magic, version, actual_core, role, inputs, result_rows) == (
+                        0x31504635, 0x31504635, 4, core, expected_role, 2560, expected_rows)
+                    rows, row_bytes, unit, parts = row_space(after, 78)
+                    assert (rows, row_bytes, unit) == (9216, 4, 16)
+                    cropped = []
+                    for bank, address, first, count_rows in parts:
+                        if first >= 2560:
+                            break
+                        cropped.append((bank, address, first, min(count_rows, 2560 - first)))
+                    assert cropped == layouts['I']
                 elif (source / 'fused-rms-save.marker').is_file():
                     header = struct.unpack_from('<16I', after)
                     magic, version, actual_core = struct.unpack_from('<3I', after, 64)
                     assert (header[5], magic, version, actual_core) == (0x31534635, 0x31534635, 1, core)
-                    assert row_space(after, 26)[3] == layouts['I']
+                    rows, row_bytes, unit, parts = row_space(after, 26)
+                    if (projection in ('query', 'recurrent-qkv')
+                            or attention_only or ffn_only or norm_only):
+                        assert (rows, row_bytes, unit) == (9216, 4, 16)
+                        cropped = []
+                        for bank, address, first, count_rows in parts:
+                            if first >= layouts['I'][-1][2] + layouts['I'][-1][3]:
+                                break
+                            cropped.append((bank, address, first, min(count_rows,
+                                layouts['I'][-1][2] + layouts['I'][-1][3] - first)))
+                        assert cropped == layouts['I']
+                    else:
+                        assert (rows, row_bytes, unit, parts) == (9216, 4, 16, layouts['I'])
                 else:
                     assert residual_space(after, 1, core) == layouts['I']
             if step + 1 == executed:
                 if projection:
                     header = struct.unpack_from('<16I', after)
                     magic, version, actual_core, _, _, result_rows = struct.unpack_from('<6I', after, 64)
-                    expected_rows = (8192 if projection == 'query' else 2560 if projection in ('attention-output', 'recurrent-output')
+                    expected_rows = (8192 if projection in ('query', 'recurrent-qkv') else 2560 if projection in ('attention-output', 'recurrent-output')
                                      else 4096 if projection == 'recurrent-gate' else 1024)
+                    if projection == 'recurrent-qkv' and result_rows == 32:
+                        assert (header[5], magic, version, actual_core) == (0x31504635, 0x31504635, 4, core)
+                        qkv_scalar_cores += 1
+                        continue
                     assert (header[5], magic, actual_core, result_rows) == (0x31504635, 0x31504635, core, expected_rows)
+                    if projection == 'recurrent-qkv':
+                        assert version == 4
+                        qkv_compute_cores += 1
                     rows, row_bytes, unit, parts = row_space(after, 110)
                     if projection == 'key' and rows != 4096:
                         continue
@@ -242,6 +279,8 @@ if warm and not stateless:
 elif stateless:
     assert not (sliced / 'warm-state-layout.txt').exists()
 assert len(streams) == 120
+if projection == 'recurrent-qkv':
+    assert (qkv_compute_cores, qkv_scalar_cores) == (116, 4)
 for bank, address, _, rows in layouts['I']:
     end = address + rows * 4
     for wbank, waddress, size, _ in weights:

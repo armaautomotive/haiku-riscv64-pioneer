@@ -1,5 +1,31 @@
 # Latest offline checks, 2026-12-06
 
+## Layer-0 RMS and recurrent QKV match on TTSim (2026-12-06)
+
+Corrected the isolated comparison inputs to match the graph fixture's token
+42 at position zero. The earlier large layer-0 RMS/QKV mismatches came from
+feeding token 89598 or token 261 into a token-42 fixture; those runs were
+invalid comparisons and are not numerical failures. A standalone CPU trace
+captured layer 0 before replacing layer 31, so the diagnostic replacement
+does not affect the measured layer.
+
+On the matrix-exploration TTSim, the fused RMS/save output matched the CPU
+layer-0 `attn_norm` trace bit-for-bit across 2,560 values. The following
+recurrent QKV program then matched all 8,192 CPU projection outputs with a
+maximum absolute error of `7.62939453e-06`. The audited graph slice spans all
+120 workers: 116 matrix projection workers plus four 32-row scalar workers.
+A separate projection-only replay, fed the exact CPU normalized activation,
+also passed all 8,192 values with maximum absolute error `5.7220459e-06`.
+The layer-slice audit verifies the records, input/output ranges, and weight
+separation; these simulator runs intentionally fault at their terminal
+record.
+
+These checks validate only layer-0 normalization and the recurrent QKV
+projection on TTSim. They do not validate convolution/recurrent state updates,
+later layers, complete warm-token output, physical-card execution, clean
+unload, load/prompt/decode timing, or the 100 tokens/s target. No Pioneer
+hardware was accessed.
+
 ## Warm layer-2 mismatch isolated to its upstream activation (2026-12-06)
 
 Built a fresh CPU-only llama.cpp host library from the checked-out source and
