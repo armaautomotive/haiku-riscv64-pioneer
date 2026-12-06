@@ -4360,3 +4360,15 @@ position-zero output. Future full replays must use the CPU oracle's
 
 No Pioneer hardware was accessed. This is not a Haiku-loadable image and
 produces no hardware timing, unload evidence, or decode-rate result.
+
+### Warm layer-25 matched-input replay (2026-12-06)
+
+The isolated warm layer-25 fixture was audited against its original full-run
+records and replayed on all 120 TTSim workers. The simulator input was the
+exact TTSim layer-24 output; the CPU oracle imported that same activation and
+the saved first-position recurrent state. All 2,560 layer outputs match the
+independent CPU reference within `1.43051147e-06` maximum absolute error. The
+fixture's terminal record intentionally faults after the result is captured.
+TTSim reported 23,800,000 instructions over 173.0 simulated seconds; this is
+not decode tokens/sec. This matched-input layer pass does not resolve the
+known full warm-decode divergence. No Pioneer hardware was accessed.
