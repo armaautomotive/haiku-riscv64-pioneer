@@ -4629,3 +4629,17 @@ two-position decode replay and full-prefix snapshot replay remained active
 during this audit. These are offline CPU/TTSim correctness checks only; no
 Pioneer hardware execution, valid warm generated output, or throughput was
 measured.
+
+### Exact-input layer continuation extended through layer 13 (2026-12-06)
+
+The same position-zero TTSim snapshots were continued through the standalone
+CPU oracle with each preceding Tensix hidden output injected as the layer
+input. Layers 10, 11, 12, and 13 pass the existing slice tolerance with
+maximum absolute errors `1.90734863e-06`, `5.06639481e-07`,
+`2.38418579e-07`, and `1.19209290e-07`, respectively. Combined with the
+previous layer-1-through-9 audit, every checked individual layer boundary
+through layer 13 passes when fed the exact TTSim hidden input. This does not
+resolve the independent-reference drift after accumulated small rounding
+differences, nor prove the recurrent state or warm position-one output across
+the complete model. The remaining layers are being audited as their live
+snapshots arrive. No hardware or throughput was measured.
