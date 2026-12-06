@@ -989,7 +989,16 @@ def main():
                        'q6': 'c59d4ad12f9bfaab96d3b3a94a855d63dfceb4de060b3843f5cef4d09562abf5'}
             if args.model_projection_fixture and hashlib.sha256(fixture[:weight_bytes]).hexdigest() != digests[quant]:
                 raise ValueError('model fixture weights do not match the pinned 4B tensor slice')
-            values, norms = projection_reference(fixture, quant, input_offset, tile)
+            reference_fixture = fixture
+            if args.model_projection_fixture:
+                # The Tensix projection consumes model activations quantized to Q8_K.
+                # Keep the uploaded fixture as F32; quantize only the independent
+                # host reference so the oracle models the same activation path.
+                reference_fixture = bytearray(fixture)
+                activation = struct.unpack_from('<2560f', fixture, input_offset)
+                quantized = quantized_activation_reference(activation, 'q8k')
+                struct.pack_into('<2560f', reference_fixture, input_offset, *quantized)
+            values, norms = projection_reference(reference_fixture, quant, input_offset, tile)
             reference = struct.pack('<1920f', *values)
             if args.projection_fixture and reference != expected:
                 raise ValueError('fixed Q4_K fixture does not match the independent reference')

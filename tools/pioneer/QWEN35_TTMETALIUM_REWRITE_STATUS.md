@@ -12,12 +12,19 @@ error against `max(1, abs(reference))` of `1.05135369e-06`; the service and
 reader/writer roles then passed their clean stop handshake. The fixture and
 raw output are under `/private/tmp/q35-layer5-qkv-projection-20261205/`.
 
-This experiment exposed a mismatch in the test's Python Q5_K projection
-reference for this model tensor: it disagreed with both the CPU trace and the
-TTSim output. For this comparison only, a temporary copy of the runner used
-the CPU trace as the expected output with a `5e-6` absolute tolerance. The
-production test oracle has not been changed; audit its Q5_K decoding/layout
-assumptions before using it for this fixture. The passing result establishes
+The initial Python Q5_K reference disagreed with both the CPU trace and TTSim
+because it multiplied the weights by raw F32 activations while the projection
+worker quantizes model activations to Q8_K. Updated the model-projection
+reference to quantize a reference-only activation copy to Q8_K, leaving the
+uploaded fixture unchanged. With that oracle, the reference itself matches
+the CPU trace within `2.06554359e-06` absolute error. A second two-run TTSim
+check used a temporary copy of the updated runner with the digest for this
+authenticated layer-5 slice pinned in place of its default fixture digest;
+both runs passed the production normalized tolerance, with maximum absolute
+error `2.38418579e-06` and maximum normalized error `1.06949088e-07`. The
+120-worker service and reader/writer roles again passed the clean stop
+handshake. The generic layer-5 fixture selector remains an isolated temporary
+experiment; no production model-fixture selector was added. This establishes
 only this first 1,920-row projection slice with an injected CPU activation in
 TTSim. It does not establish convolution/recurrent execution, end-to-end
 inference, physical-card behavior, driver recovery, or throughput. No Pioneer
