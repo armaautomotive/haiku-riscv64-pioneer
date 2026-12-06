@@ -416,7 +416,9 @@ int main(int argc,char** argv) {
                 (projection==1 || projection==9)?8192:(projection==10 || projection==11)?32
                     :(projection==4 || projection==5)?Hidden:projection==6?4096:ffnProjection?Ffn:1024)
             :!EmitSpace(newLayout,'O',expectedOutput))
-        || (!warm && (Dense(layer) ? (historyRead.count || stateRead.count)
+        // A projection slice replays only its recorded matrix input; no
+        // recurrent state is consumed or needs to be initialized here.
+        || (!warm && (projection ? false : Dense(layer) ? (historyRead.count || stateRead.count)
                          : convOnly ? !EmitZeroSpace(newLayout,historyRead)
                          : (!EmitZeroSpace(newLayout,historyRead) || !EmitZeroSpace(newLayout,stateRead)))
             )

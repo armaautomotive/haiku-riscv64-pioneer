@@ -1,5 +1,20 @@
 # Latest offline checks, 2026-12-06
 
+## First-position layer-0 scalar projections (2026-12-06)
+
+Fixed the simulator-only isolated-slice generator so stateless projection
+slices do not require irrelevant recurrent-state zero ranges. Rebuilt the
+version-7 Alpha and Beta projection slices from the authenticated full replay
+and ran each on all 120 TTSim workers using the independent CPU layer-0
+normalized activation. Both 32-row matrix outputs match the CPU projection
+traces: Alpha maximum absolute error `1.90734863e-06`, Beta
+`1.43051147e-06`. This shows the layer-0 scalar projection kernels agree when
+given the same activation; it does not establish that the full graph supplies
+the same normalized activation or explain the remaining state/hidden drift.
+The full replay is still numerically invalid, and the current image remains
+non-packageable. Simulator timing is not decode tokens/sec; no Pioneer
+hardware was accessed.
+
 ## Deployability gap in the current full-replay candidate
 
 The live full-model TTSim replay uses the compact resident image built by
