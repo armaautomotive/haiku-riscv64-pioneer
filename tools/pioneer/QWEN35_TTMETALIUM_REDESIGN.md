@@ -674,3 +674,11 @@ RecurrentOut difference and the existing `8.18222761e-05` full-layer output
 mismatch. These are simulator/reference checks, not physical timings. No
 Pioneer hardware was accessed; full decode, two valid warm outputs, 100-token/s,
 physical timing, and clean unload remain unverified.
+
+The normalized layer-5 activation was then quantized independently by the
+TTSim Q8_K packer and llama.cpp's `quantize_row_q8_K_ref`. All 10 256-value
+blocks were byte-identical (including scales, sums, and quantized values).
+This rules out activation quantization and Q8_K packing as the source of the
+gate projection difference. The next localization target is the Q4_K matrix
+dot and its per-group affine accumulation. This remains simulator-only evidence;
+the Pioneer was not accessed.
