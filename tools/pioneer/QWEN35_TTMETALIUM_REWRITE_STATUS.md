@@ -258,6 +258,20 @@ The local pinned 4B artifact was reauthenticated on the same open handle:
 layout verifier and its nine negative checks passed. This is artifact
 authentication and host layout evidence only, not model execution.
 
+### Read-only Pioneer preflight and model preservation recheck (2026-12-06)
+
+Repeated strict Haiku SSH to `10.0.0.247` with the saved identity and pinned
+host key. The live process list contained no 27B diagnostic or Qwen inference
+client; the Q38, Qwen35 dataflow, and model-preload exclusive locks were
+absent. Stable driver55 remained idle at generation 1 with
+`quiesced0 cold0 active_owner0 open_count1 guard1;CPU_METADATA_ONLY`. Remote
+SHA-256 checks matched the pinned 4B model (`00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4`),
+the preserved 27B model (`c600de0300ae8a0eb3a6c0b8b5561b8b96f16bd2c863c2a66c42de29d391a747`),
+and the installed stable driver (`041fef189829c58791a7e4a86e2b15b182fa1a6c9cc9f03a91037ba15b353403`).
+The 27B file remains 18,973,870,528 bytes. This was read-only verification;
+no driver, model, card, or power state was changed. Repeat the process and
+driver preflight immediately before any device operation.
+
 ## Warm layer-2 mismatch isolated to its upstream activation (2026-12-06)
 
 Built a fresh CPU-only llama.cpp host library from the checked-out source and
