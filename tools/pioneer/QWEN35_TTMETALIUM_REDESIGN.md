@@ -572,7 +572,18 @@ capture across all 524,288 floats, with maximum absolute difference
 `1.1920929e-07`. This narrows the remaining layer-output mismatch beyond the
 large recurrent state update, but does not yet validate the GDN readout or the
 full layer. The simulator's 29.9 million instructions / 211.9 simulated
-seconds is not a hardware throughput measurement. The next rewrite diagnostic
-is to compare the recurrent output/readout directly. No Pioneer access,
+seconds is not a hardware throughput measurement. No Pioneer access,
 rewritten end-to-end output, 100-token/s result, or hardware benchmark was
 produced; benchmark and Assistant integration remain deferred.
+
+Follow-up: a six-record slice that stopped after delta normalization compared
+the normalized/gated simulator buffer against the CPU's pre-normalization GDN
+output; that comparison was invalid and is not evidence of a math failure. A
+new five-record slice now stops after the raw recurrent update and compares
+the correct 4,096-value CPU GDN output. All values match, maximum absolute
+difference `6.51925802e-09`; the simulator also exports the post-update state,
+which matches the CPU capture to `1.1920929e-07`. The 9.1 million instructions
+and 63.7 simulated seconds are simulator diagnostics, not tokens/sec. The
+existing full-layer mismatch remains unresolved and now lies downstream of
+the validated raw GDN output; gated normalization and later layer work still
+need separate CPU comparisons. No hardware was accessed.

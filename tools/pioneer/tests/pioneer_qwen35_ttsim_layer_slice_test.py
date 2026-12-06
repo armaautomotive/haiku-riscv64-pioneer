@@ -25,7 +25,8 @@ assert (sliced / 'layer-slice.marker').is_file()
 assert (sliced / 'warm-layer.marker').is_file() == warm
 context_only = (sliced / 'attention-context.marker').is_file()
 norm_only = (sliced / 'attention-norm.marker').is_file()
-assert not (context_only and norm_only)
+delta_only = (sliced / 'delta-only.marker').is_file()
+assert sum((context_only, norm_only, delta_only)) <= 1
 projection_markers = [name for name in ('query', 'key', 'value')
                       if (sliced / f'{name}-projection.marker').is_file()]
 attention_output_projection = (sliced / 'attention-output-projection.marker').is_file()
@@ -45,11 +46,12 @@ for kind in ('I', 'O'):
     parts = [tuple(map(int, x[1:])) for x in new if x[0] == kind]
     next_row = 0; banks = set()
     for bank, address, first, rows in parts:
+        alignment = 64 if delta_only and kind == 'O' else 4096
         assert 0 <= bank < 7 and bank not in banks and first == next_row
-        assert address % 4096 == 0 and rows > 0 and rows % 16 == 0
+        assert address % alignment == 0 and rows > 0 and rows % 16 == 0
         banks.add(bank); next_row += rows
     output_rows = (8192 if projection == 'query' else 2560 if projection == 'attention-output'
-                   else 1024 if projection
+                   else 4096 if delta_only else 1024 if projection
                    else 4096 if context_only else 2560 if norm_only else 9216)
     assert next_row == (output_rows if kind == 'O' else 9216)
     layouts[kind] = parts
@@ -113,6 +115,19 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                         if first >= expected_rows:
                             break
                         cropped.append((bank, address, first, min(count_rows, expected_rows - first)))
+                    assert cropped == layouts['O']
+                elif delta_only:
+                    header = struct.unpack_from('<16I', after)
+                    magic, version, actual_core, phase = struct.unpack_from('<4I', after, 64)
+                    assert (header[5], magic, version, actual_core, phase) == (0x31534435, 0x31534435, 1, core, 1)
+                    rows, row_bytes, unit, parts = row_space(after, 23)
+                    assert (rows, row_bytes, unit) == (8192, 4, 16)
+                    cropped = []
+                    for bank, address, first, count_rows in parts:
+                        if first + count_rows <= 4096:
+                            continue
+                        begin = max(first, 4096); end = min(first + count_rows, 8192)
+                        cropped.append((bank, address + (begin - first) * 4, begin - 4096, end - begin))
                     assert cropped == layouts['O']
                 elif context_only:
                     header = struct.unpack_from('<16I', after)

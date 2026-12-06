@@ -16,16 +16,39 @@ static bool EmitSpace(FILE* output,char kind,const RowSpace& space) {
     return true;
 }
 static bool EmitOutputPrefix(FILE* output,const RowSpace& space,unsigned wanted) {
-    if (!space.Valid() || space.rows<wanted || !wanted || (wanted&15) || space.rowBytes!=4 || space.unit!=16) return false;
-    unsigned emitted=0;
+    if (!space.Bounded() || space.rows<wanted || !wanted || (wanted&15) || space.rowBytes!=4 || space.unit!=16) return false;
+    unsigned emitted=0,seen=0;
     for (unsigned i=0;i<space.count && emitted<wanted;i++) {
         const auto& p=space.parts[i];
         const unsigned rows=p.rows<wanted-emitted?p.rows:wanted-emitted;
-        if (p.firstRow!=emitted || !rows || (rows&15)
+        if (p.bank>=Banks || (seen&(1U<<p.bank)) || p.address<BankBase || p.address>=BankLimit || (p.address&63)
+            || p.firstRow!=emitted || !rows || (rows&15) || rows*space.rowBytes>BankLimit-p.address
             || std::fprintf(output,"O %u %u %u %u\n",p.bank,p.address,p.firstRow,rows)<0) return false;
+        seen|=1U<<p.bank;
         emitted+=rows;
     }
     return emitted==wanted;
+}
+static bool SliceRows(const RowSpace& source,unsigned first,unsigned wanted,RowSpace& result) {
+    if (!source.Valid() || !wanted || first>source.rows || wanted>source.rows-first
+        || ((first|wanted)&15) || source.rowBytes!=4 || source.unit!=16) return false;
+    RowSpace slice{};slice.rows=wanted;slice.rowBytes=source.rowBytes;slice.unit=source.unit;
+    const unsigned end=first+wanted;
+    for (unsigned i=0;i<source.count;i++) {
+        const auto& part=source.parts[i];const unsigned partEnd=part.firstRow+part.rows;
+        const unsigned beginRow=part.firstRow>first?part.firstRow:first;
+        const unsigned endRow=partEnd<end?partEnd:end;
+        if (beginRow>=endRow) continue;
+        auto& out=slice.parts[slice.count++];
+        out.bank=part.bank;out.address=part.address+(beginRow-part.firstRow)*source.rowBytes;
+        out.firstRow=beginRow-first;out.rows=endRow-beginRow;
+    }
+    unsigned emitted=0;
+    for (unsigned i=0;i<slice.count;i++) {
+        if (slice.parts[i].firstRow!=emitted) return false;
+        emitted+=slice.parts[i].rows;
+    }
+    result=slice;return emitted==wanted;
 }
 static bool EmitZeroSpace(FILE* output,const RowSpace& space) {
     if (!space.Valid()) return false;
@@ -51,20 +74,21 @@ static bool Mark(const std::string& path) {
 }
 int main(int argc,char** argv) {
     (void)&q35_slice_handoff_fixture_main;
-    if (argc<4 || argc>6) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--attention-context|--attention-norm|--query-projection|--key-projection|--value-projection|--attention-output-projection]\n",argv[0]);return 2;}
-    bool warm=false,attentionOnly=false,attentionContext=false,attentionNorm=false;unsigned projection=0;
+    if (argc<4 || argc>7) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--attention-context|--attention-norm|--delta-only|--query-projection|--key-projection|--value-projection|--attention-output-projection]\n",argv[0]);return 2;}
+    bool warm=false,attentionOnly=false,attentionContext=false,attentionNorm=false,deltaOnly=false;unsigned projection=0;
     for (int i=4;i<argc;i++) {
         if (!std::strcmp(argv[i],"--warm-state") && !warm) warm=true;
         else if (!std::strcmp(argv[i],"--attention-only") && !attentionOnly) attentionOnly=true;
         else if (!std::strcmp(argv[i],"--attention-context") && !attentionContext) attentionContext=true;
         else if (!std::strcmp(argv[i],"--attention-norm") && !attentionNorm) attentionNorm=true;
+        else if (!std::strcmp(argv[i],"--delta-only") && !deltaOnly) deltaOnly=true;
         else if (!std::strcmp(argv[i],"--query-projection") && !projection) projection=1;
         else if (!std::strcmp(argv[i],"--key-projection") && !projection) projection=2;
         else if (!std::strcmp(argv[i],"--value-projection") && !projection) projection=3;
         else if (!std::strcmp(argv[i],"--attention-output-projection") && !projection) projection=4;
         else return 2;
     }
-    if (unsigned(attentionOnly)+unsigned(attentionContext)+unsigned(attentionNorm)+unsigned(projection!=0)>1) return 2;
+    if (unsigned(attentionOnly)+unsigned(attentionContext)+unsigned(attentionNorm)+unsigned(deltaOnly)+unsigned(projection!=0)>1) return 2;
     char* end=nullptr;const unsigned long parsed=std::strtoul(argv[3],&end,10);
     if (!argv[3][0] || *end || parsed>=Layers) return 2;
     const unsigned layer=unsigned(parsed);const std::string source=argv[1],output=argv[2];
@@ -83,8 +107,14 @@ int main(int argc,char** argv) {
             if (invocation.mode==DataflowResidualAdd) {
                 ++adds;
                 if (layer && adds==2*layer) start=step+1;
-                if (!attentionContext && !projection && adds==2*layer+(attentionOnly?1U:2U)) {finish=step+1;break;}
+                if (!attentionContext && !deltaOnly && !projection
+                    && adds==2*layer+(attentionOnly?1U:2U)) {finish=step+1;break;}
             }
+        }
+        if (deltaOnly && start<DataflowGraphDecodeSteps && record.header[5]==DataflowDeltaShardMagic) {
+            DataflowDeltaShardInvocation invocation{};DataflowDynamicRead(record,invocation);
+            if (!invocation.Valid() || invocation.program.layer!=layer) return 1;
+            if (invocation.phase==DataflowDeltaShardUpdate) {finish=step+1;break;}
         }
         if (attentionNorm && start<DataflowGraphDecodeSteps && step>=start) {
             finish=step+1;break;
@@ -159,10 +189,16 @@ int main(int argc,char** argv) {
                     DataflowResidualInvocation invocation{};DataflowDynamicRead(record,invocation);
                     if (!invocation.Valid() || invocation.mode!=DataflowResidualAdd) return 1;
                     activation=invocation.activation;
+                } else if (step+1==executed && deltaOnly && record.header[5]==DataflowDeltaShardMagic) {
+                    DataflowDeltaShardInvocation invocation{};DataflowDynamicRead(record,invocation);
+                    if (!invocation.Valid() || invocation.program.layer!=layer
+                        || !SliceRows(invocation.program.qkv,DataflowDeltaVBase,DeltaInner,activation)) return 1;
                 } else return 1;
                 RowSpace& expected=!step?expectedInput:expectedOutput;
                 if (!core) expected=activation;
-                else if (!DataflowRowSpaceMatches(expected,activation)) return 1;
+                else if (deltaOnly && step+1==executed
+                    ? std::memcmp(&expected,&activation,sizeof(expected))!=0
+                    : !DataflowRowSpaceMatches(expected,activation)) return 1;
             }
 #ifdef PIONEER_QWEN35_FLASH_DECODE_COMPILE_ONLY
             if (attentionContext && step+1==executed) {
@@ -238,7 +274,7 @@ int main(int argc,char** argv) {
     }
     if (std::ferror(oldLayout) || !weights || streams!=DataflowCoreCount
         || !EmitSpace(newLayout,'I',expectedInput)
-        || (attentionContext?!EmitOutputPrefix(newLayout,expectedOutput,DeltaInner)
+        || ((attentionContext || deltaOnly)?!EmitOutputPrefix(newLayout,expectedOutput,DeltaInner)
             :attentionNorm?!EmitOutputPrefix(newLayout,expectedOutput,Hidden)
             :projection?!EmitOutputPrefix(newLayout,expectedOutput,
                 projection==1?8192:projection==4?Hidden:1024)
@@ -268,6 +304,7 @@ int main(int argc,char** argv) {
     if (attentionOnly && !Mark(output+"/attention-only.marker")) return 1;
     if (attentionContext && !Mark(output+"/attention-context.marker")) return 1;
     if (attentionNorm && !Mark(output+"/attention-norm.marker")) return 1;
+    if (deltaOnly && !Mark(output+"/delta-only.marker")) return 1;
     if (projection && !Mark(output+(projection==1?"/query-projection.marker"
         :projection==2?"/key-projection.marker"
         :projection==3?"/value-projection.marker":"/attention-output-projection.marker"))) return 1;
