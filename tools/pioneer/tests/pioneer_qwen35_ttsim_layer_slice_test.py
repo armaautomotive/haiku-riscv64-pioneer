@@ -23,18 +23,20 @@ executed, records = new_config[0][1:3]
 assert 1 <= executed < count and records == executed + 1 and start + executed <= count
 assert (sliced / 'layer-slice.marker').is_file()
 assert (sliced / 'warm-layer.marker').is_file() == warm
+attention_only = (sliced / 'attention-only.marker').is_file()
+ffn_only = (sliced / 'ffn-only.marker').is_file()
 context_only = (sliced / 'attention-context.marker').is_file()
 norm_only = (sliced / 'attention-norm.marker').is_file()
 delta_only = (sliced / 'delta-only.marker').is_file()
-assert sum((context_only, norm_only, delta_only)) <= 1
-projection_markers = [name for name in ('query', 'key', 'value')
+assert sum((attention_only, ffn_only, context_only, norm_only, delta_only)) <= 1
+projection_markers = [name for name in ('query', 'key', 'value', 'recurrent-output')
                       if (sliced / f'{name}-projection.marker').is_file()]
 attention_output_projection = (sliced / 'attention-output-projection.marker').is_file()
 assert len(projection_markers) + int(attention_output_projection) <= 1
 projection = (projection_markers[0] if projection_markers else
               'attention-output' if attention_output_projection else None)
 stateless = (sliced / 'warm-stateless.marker').is_file()
-assert stateless == bool(warm and (projection or norm_only))
+assert stateless == bool(warm and (projection or norm_only or ffn_only))
 for name in ('weights.bin', 'templates.bin', 'command.bin'):
     assert os.path.samefile(source / name, sliced / name)
 for name in ('fused-rms-save.marker', 'dense-kv-pair.marker', 'flash-hybrid.marker', 'ffn-pair.marker'):
@@ -46,14 +48,17 @@ for kind in ('I', 'O'):
     parts = [tuple(map(int, x[1:])) for x in new if x[0] == kind]
     next_row = 0; banks = set()
     for bank, address, first, rows in parts:
-        alignment = 64 if delta_only and kind == 'O' else 4096
+        alignment = 64 if ((delta_only and kind == 'O')
+                           or (projection == 'recurrent-output' and kind == 'I')) else 4096
         assert 0 <= bank < 7 and bank not in banks and first == next_row
         assert address % alignment == 0 and rows > 0 and rows % 16 == 0
         banks.add(bank); next_row += rows
-    output_rows = (8192 if projection == 'query' else 2560 if projection == 'attention-output'
+    output_rows = (8192 if projection == 'query' else 2560 if attention_only or ffn_only or projection in ('attention-output', 'recurrent-output')
                    else 4096 if delta_only else 1024 if projection
                    else 4096 if context_only else 2560 if norm_only else 9216)
-    assert next_row == (output_rows if kind == 'O' else 9216)
+    layout_output_rows = 9216 if attention_only or ffn_only else output_rows
+    input_rows = 4096 if projection == 'recurrent-output' else 9216
+    assert next_row == (layout_output_rows if kind == 'O' else input_rows)
     layouts[kind] = parts
 
 def row_space(record, word_offset):
@@ -89,6 +94,19 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                     magic, version, actual_core, _, inputs, result_rows = struct.unpack_from('<6I', after, 64)
                     assert (header[5], magic, version, actual_core, inputs, result_rows) == (0x31504635, 0x31504635, 4, core, 4096, 2560)
                     assert row_space(after, 78)[3] == layouts['I']
+                elif projection == 'recurrent-output':
+                    header = struct.unpack_from('<16I', after)
+                    magic, version, actual_core, _, inputs, result_rows = struct.unpack_from('<6I', after, 64)
+                    assert (header[5], magic, version, actual_core, inputs, result_rows) == (0x31504635, 0x31504635, 4, core, 4096, 2560)
+                    rows, row_bytes, unit, parts = row_space(after, 78)
+                    assert (rows, row_bytes, unit) == (8192, 4, 16)
+                    cropped = []
+                    for bank, address, first, count_rows in parts:
+                        if first + count_rows <= 4096:
+                            continue
+                        begin = max(first, 4096); end = min(first + count_rows, 8192)
+                        cropped.append((bank, address + (begin - first) * 4, begin - 4096, end - begin))
+                    assert cropped == layouts['I']
                 elif (source / 'fused-rms-save.marker').is_file():
                     header = struct.unpack_from('<16I', after)
                     magic, version, actual_core = struct.unpack_from('<3I', after, 64)
@@ -100,14 +118,14 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                 if projection:
                     header = struct.unpack_from('<16I', after)
                     magic, version, actual_core, _, _, result_rows = struct.unpack_from('<6I', after, 64)
-                    expected_rows = 8192 if projection == 'query' else 2560 if projection == 'attention-output' else 1024
+                    expected_rows = 8192 if projection == 'query' else 2560 if projection in ('attention-output', 'recurrent-output') else 1024
                     assert (header[5], magic, actual_core, result_rows) == (0x31504635, 0x31504635, core, expected_rows)
                     rows, row_bytes, unit, parts = row_space(after, 110)
                     if projection == 'key' and rows != 4096:
                         continue
                     if projection == 'value' and rows != 9216:
                         continue
-                    if projection == 'attention-output':
+                    if projection in ('attention-output', 'recurrent-output'):
                         assert rows == 9216
                     assert rows >= expected_rows and (row_bytes, unit) == (4, 16)
                     cropped = []

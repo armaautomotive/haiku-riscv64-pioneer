@@ -184,7 +184,7 @@ def recorded_snapshot_clock(word, target_step):
 
 
 def validate_isolated_zero_ranges(zeros, weights, streams, inputs, outputs, decode_steps,
-                                  output_alignment=4096):
+                                  output_alignment=4096, input_alignment=4096):
     """Admit simulator state clears only when disjoint from retained ranges."""
     if not 1 <= decode_steps <= 1024:
         raise ValueError('invalid isolated layer stream length')
@@ -197,7 +197,7 @@ def validate_isolated_zero_ranges(zeros, weights, streams, inputs, outputs, deco
                 or address < 0x04000000 or address + decode_steps * 2048 > 0xc4000000):
             raise ValueError('invalid isolated layer stream range')
     for bank, address, first, rows in inputs:
-        if (not 0 <= bank < 7 or first < 0 or rows <= 0 or (address & 4095)
+        if (not 0 <= bank < 7 or first < 0 or rows <= 0 or (address & (input_alignment - 1))
                 or (first | rows) & 15 or address < 0x04000000
                 or address + rows * 4 > 0xc4000000):
             raise ValueError('invalid isolated layer activation range')
@@ -648,6 +648,8 @@ def main():
                         help='compare 1024 key/value projection rows for an isolated simulator-only slice')
     parser.add_argument('--recorded-context-projection-output', action='store_true',
                         help='compare 2560 attention output-projection rows from an injected 4096-row context')
+    parser.add_argument('--recorded-recurrent-output-projection', action='store_true',
+                        help='compare the recurrent V-slice output projection from an injected 4096-row GDN vector')
     parser.add_argument('--recorded-prefix-snapshots', type=Path,
                         help='save simulator-only model layer boundaries to a new directory')
     parser.add_argument('--recorded-warm-snapshots', type=Path,
@@ -718,6 +720,8 @@ def main():
                        and (args.recorded_layer_fixture / 'layer-slice.marker').is_file())
     context_projection_slice = bool(layer_slice and
                                     (args.recorded_layer_fixture / 'attention-output-projection.marker').is_file())
+    recurrent_output_projection_slice = bool(layer_slice and
+                                    (args.recorded_layer_fixture / 'recurrent-output-projection.marker').is_file())
     delta_output_slice = bool(layer_slice and (args.recorded_layer_fixture / 'delta-only.marker').is_file())
     warm_slice = bool(layer_slice and (args.recorded_layer_fixture / 'warm-layer.marker').is_file())
     warm_stateless = bool(warm_slice and (args.recorded_layer_fixture / 'warm-stateless.marker').is_file())
@@ -729,14 +733,16 @@ def main():
         parser.error('isolated layer replay does not generate tokens')
     if (args.recorded_wide_output or args.recorded_qkv_output or args.recorded_z_output or args.recorded_rms_output
             or args.recorded_delta_output or args.recorded_scalar_output or args.recorded_kv_projection_output
-            or args.recorded_context_projection_output) and not layer_slice:
+            or args.recorded_context_projection_output or args.recorded_recurrent_output_projection) and not layer_slice:
         parser.error('wide output requires an isolated simulator-only layer slice')
     if sum((args.recorded_wide_output, args.recorded_qkv_output, args.recorded_z_output, args.recorded_rms_output,
             args.recorded_delta_output, args.recorded_scalar_output, args.recorded_kv_projection_output,
-            args.recorded_context_projection_output)) > 1:
+            args.recorded_context_projection_output, args.recorded_recurrent_output_projection)) > 1:
         parser.error('only one isolated output width may be selected')
     if delta_output_slice != args.recorded_delta_output:
         parser.error('delta-only fixture and recurrent output mode must match')
+    if recurrent_output_projection_slice != args.recorded_recurrent_output_projection:
+        parser.error('recurrent output fixture and projection mode must match')
     if context_projection_slice != args.recorded_context_projection_output:
         parser.error('attention output projection requires its marked context-projection fixture and output mode')
     if args.recorded_export_actual and (not args.recorded_layer_fixture or args.recorded_warm_layer_reference
@@ -1247,13 +1253,14 @@ def main():
                         at += count
             if layer_slice:
                 values = args.recorded_layer_input.read_bytes()
-                input_rows = 4096 if context_projection_slice else 2560
+                input_rows = 4096 if context_projection_slice or recurrent_output_projection_slice else 2560
                 if len(values) != input_rows * 4:
                     raise ValueError(f'isolated layer input must contain {input_rows} floats')
                 if any(not math.isfinite(value) for (value,) in struct.iter_unpack('<f', values)):
                     raise ValueError('isolated layer input must be finite')
                 accepted_zeros = validate_isolated_zero_ranges(zeros, weights, streams, inputs, outputs,
-                                                               decode_steps, 64 if delta_output_slice else 4096)
+                    decode_steps, 64 if delta_output_slice else 4096,
+                    64 if recurrent_output_projection_slice else 4096)
                 for bank, address, size in accepted_zeros:
                     offset = 0
                     while offset < size:
@@ -1264,7 +1271,8 @@ def main():
                 input_banks = set()
                 for bank, address, first, rows in inputs:
                     if (bank in input_banks or not 0 <= bank < len(routes) or first != next_input
-                            or not rows or (address & 4095) or (first | rows) & 15
+                            or not rows or (address & (63 if recurrent_output_projection_slice else 4095))
+                            or (first | rows) & 15
                             or address < 0x04000000 or address + rows * 4 > 0xc4000000):
                         raise ValueError('invalid isolated layer input layout')
                     input_banks.add(bank)
@@ -1272,7 +1280,7 @@ def main():
                     if count:
                         write_bank(bank, address, values[first * 4:(first + count) * 4])
                     next_input += rows
-                if next_input != 9216:
+                if next_input != (4096 if recurrent_output_projection_slice else 9216):
                     raise ValueError('incomplete isolated layer input layout')
                 if warm_slice and not warm_stateless:
                     if not (args.recorded_warm_layer_state / 'worker-audit-complete.marker').is_file():
@@ -1448,7 +1456,7 @@ def main():
                     if count:
                         result[first * 4:(first + count) * 4] = read_bank(bank, address, count * 4)
                     next_row += rows
-                if next_row != (output_rows if args.recorded_delta_output or args.recorded_rms_output or args.recorded_z_output or args.recorded_qkv_output
+                if next_row != (output_rows if args.recorded_recurrent_output_projection or args.recorded_delta_output or args.recorded_rms_output or args.recorded_z_output or args.recorded_qkv_output
                                 or args.recorded_scalar_output or args.recorded_kv_projection_output
                                 or args.recorded_context_projection_output else 9216):
                     raise ValueError('incomplete recorded output layout')

@@ -596,3 +596,41 @@ This is an independent arithmetic check, not a captured CPU output tensor.
 The remaining `861/2,560` full-layer output mismatches are downstream of the
 raw GDN readout; RecurrentOut projection, residual, and FFN boundaries remain
 to isolate against CPU traces.
+
+## Warm layer-5 downstream slices (2026-12-05)
+
+Added isolated fixture modes for the recurrent V-slice output projection and
+the FFN-only tail, with record/layout checks for the cropped 4,096-row
+projection input. The fixture generator compiles with warnings as errors; its
+recurrent projection slice and FFN-only slice both pass the independent
+120-worker record/layout auditor. The service runner's Python syntax check and
+`git diff --check` also pass.
+
+The recurrent output projection matches the CPU `linear_attn_out` trace across
+all 2,560 values (maximum absolute error `1.1920929e-07`). The simulated
+attention residual differs from its CPU trace by at most `5.7220459e-06`.
+Running the FFN slice with the CPU residual matches the CPU layer output within
+`1.63912773e-07`; running it with the simulated residual is bit-exact with the
+previous full TTSim layer result. This localizes the existing full-layer
+`861/2,560` output mismatch (maximum `8.18222761e-05`) to the small upstream
+residual difference being propagated by the FFN, rather than an independent
+FFN mismatch. The localization is supported by the boundary comparisons, not
+a proof of the specific rounding source.
+
+A separate scalar recheck initially used RMS epsilon `1e-5`, which was wrong
+for this pinned model. The GGUF metadata and model log specify `1e-6`. With
+GGML's float-product/double-sum RMS order and scalar float SiLU, the CPU
+normalized/gated oracle is reproduced within `1.1920929e-07`; the TTSim
+normalized/gated output differs from that scalar oracle by at most
+`8.34465027e-07`, with no values above the established `2e-5` slice tolerance.
+The earlier `9.6823673e-07` formula-oracle comparison remains consistent with
+this result. The incorrect-epsilon probe was an analysis mistake, not a
+driver or model-code change.
+
+These isolated warm slices still do not constitute a complete decode. The
+full two-position TTSim run remains numerically divergent at layer boundaries
+and did not produce two valid warm model outputs. Dense attention/KV and the
+final vocabulary/token-generation path remain open rewrite work. No Pioneer
+hardware was accessed, no physical timings or 100-token/s result exist, and
+model-load/prompt/decode reporting plus clean hardware unload remain
+unverified. Benchmark and Assistant integration remain deferred.
