@@ -717,3 +717,13 @@ gate projection against the CPU trace: maximum error changed from
 remains the closer maximum-error result; the layer-5 full-output mismatch and
 the layer-7 activation-threshold divergence remain unresolved. No inference
 code was changed and no Pioneer hardware was accessed.
+
+Follow-up: a separate all-4,096-row oracle compared a different operation
+order. It first accumulates the integer Q4_K `scale * dot` for each 32-value
+group, then applies the FP32 Q4_K and Q8_K block scales and the per-block
+minimum correction. Against the CPU trace, this candidate reduced maximum
+error to `1.90734863e-06` and RMS to `2.17701792e-07`, from the current
+TTSim-vs-CPU `3.33786011e-06` maximum and `3.70608686e-07` RMS. This is a
+software emulation from the actual recorded weights and activation; it has not
+been implemented in SFPU, run in TTSim, or checked through the full layer. It
+is a candidate for the next Tensix arithmetic prototype, not a validated fix.
