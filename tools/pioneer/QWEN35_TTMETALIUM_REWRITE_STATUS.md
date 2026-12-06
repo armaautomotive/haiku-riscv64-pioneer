@@ -10,9 +10,9 @@ token `261`, matching the CPU reference, but its final hidden boundary failed:
 maximum scaled error `0.33692944`; RMS error is `0.0804838` across all 2,560
 values (candidate/reference RMS `1.44236` / `1.41117`). The saved candidate output is
 `/private/tmp/q35-q4-candidate-full-decode-20261206/position0-layer31.bin`.
-The replay has started position one and reached graph step 211/428 in Execute
-phase at polling attempt 3,250; the same process remains active at 100% CPU
-after about 135 minutes. Matching the selected token does not qualify the
+The replay has started position one and reached graph step 224/428 in Barrier
+phase at polling attempt 3,500; the same process remains active at 99.9% CPU
+after about 139 minutes. Matching the selected token does not qualify the
 failed hidden boundary. Continue polling this same session. This is
 simulator-only evidence; no Pioneer card access, packageable image, valid warm
 output, or decode throughput is established.
@@ -30,15 +30,15 @@ active fixture returns 31 verified boundaries (first target 14, last target
 411); a 425-record prompt fixture with a rechecksummed command was prepared at
 `/private/tmp/q35-full-prompt-snapshot-fixture-20261206`. The follow-up
 TTSim run is now active in command session `97735`, using that 425-record
-fixture and the 120-worker candidate image. At poll 400 it reached graph step
-41/425 and has captured layers 0–2. They match the independent CPU boundaries
-with maximum absolute errors `1.1920929e-07`, `2.38418579e-07`, and
-`9.53674316e-07`, respectively. At poll 700, the simulator remains active at
-100% CPU after about 8 minutes. The two-position decode replay remains active
-in session `65640` around step 211/428. The prefix-only run can locate the
-first growing hidden-state drift without executing the tied vocabulary
-projection and Argmax. Both are simulator-only; no hardware qualification is
-implied.
+fixture and the 120-worker candidate image. At poll 950 it reached graph step
+58/425 and has captured layers 0–3. They match the independent CPU boundaries
+with maximum absolute errors `1.1920929e-07`, `2.38418579e-07`,
+`9.53674316e-07`, and `1.90734863e-06`, respectively. The simulator remains
+active at 99.8% CPU after about 12.5 minutes. The two-position decode replay
+remains active in session `65640` around step 224/428. The prefix-only run can
+locate the first growing hidden-state drift without executing the tied
+vocabulary projection and Argmax. Both are simulator-only; no hardware
+qualification is implied.
 
 ## Q4 block-integer candidate removes layer-2 Q8_0 flip (2026-12-06)
 
