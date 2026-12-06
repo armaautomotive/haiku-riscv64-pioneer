@@ -30,6 +30,12 @@ TTSim. It does not establish convolution/recurrent execution, end-to-end
 inference, physical-card behavior, driver recovery, or throughput. No Pioneer
 hardware was used.
 
+Applied the same activation-format correction to the fused-model reference:
+Q5_K QKV uses Q8_K activations, while the Q8_0 Alpha/Beta weights use Q8_0
+activations, matching the worker's selected pack format. The cached checkout
+does not contain the pinned fused fixture, so this additional reference path
+has not yet been run through TTSim.
+
 ## GDN Q/K normalization trace (2026-12-05)
 
 Extended the standalone CPU oracle to export the logical values of the

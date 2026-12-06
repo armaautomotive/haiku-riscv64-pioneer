@@ -968,9 +968,16 @@ def main():
                     raise ValueError('fused fixture weights do not match the pinned 4B tensors')
             input_offset = 14606336
             outputs = (('QKV', 8192, 14618624), ('Alpha', 32, 14651392), ('Beta', 32, 14655488))
-            fused_expected = (projection_reference(fixture, 'q5', input_offset, 2816, 8192, 0),
-                              projection_reference(fixture, 'q8', input_offset, 576, 32, 14417920),
-                              projection_reference(fixture, 'q8', input_offset, 576, 32, 14512128))
+            activation = struct.unpack_from('<2560f', fixture, input_offset)
+            qkv_reference_fixture = bytearray(fixture)
+            q8_reference_fixture = bytearray(fixture)
+            struct.pack_into('<2560f', qkv_reference_fixture, input_offset,
+                             *quantized_activation_reference(activation, 'q8k'))
+            struct.pack_into('<2560f', q8_reference_fixture, input_offset,
+                             *quantized_activation_reference(activation, 'q8'))
+            fused_expected = (projection_reference(qkv_reference_fixture, 'q5', input_offset, 2816, 8192, 0),
+                              projection_reference(q8_reference_fixture, 'q8', input_offset, 576, 32, 14417920),
+                              projection_reference(q8_reference_fixture, 'q8', input_offset, 576, 32, 14512128))
             print('Prepared independent fused references', flush=True)
             invocation_size = 1128
         elif projection_fixture:
