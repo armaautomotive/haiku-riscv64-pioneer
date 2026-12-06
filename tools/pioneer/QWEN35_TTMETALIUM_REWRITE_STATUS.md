@@ -4603,3 +4603,29 @@ large downstream error is triggered by one upstream near-threshold value;
 the unresolved work is matching the small layer-0/1 hidden arithmetic closely
 enough to control that threshold. This is CPU/TTSim diagnostic evidence, not
 hardware inference or throughput.
+
+### Position-zero exact-input layer continuation audit (2026-12-06)
+
+The full-prefix 120-worker TTSim run now has provisional snapshots through
+layer 9. Each TTSim layer output was independently checked by feeding its
+captured input layer output into the standalone CPU oracle, then comparing the
+following layer boundary. Layers 1 through 9 pass the existing layer-slice
+tolerance: maximum absolute errors are `2.38418579e-07` (layer 1),
+`9.53674316e-07` (layer 2), `5.72204590e-06` (layer 3),
+`1.19209290e-06` (layer 4), `4.76837158e-07` (layer 5),
+`1.19209290e-06` (layer 6), `1.37090683e-06` (layer 7),
+`1.19209290e-07` (layer 8), and `6.55651093e-07` (layer 9). Layer 0 was
+the injected exact replacement. This shows that the large independent-reference
+error first seen at layer 6 is not reproduced when that layer receives the
+TTSim hidden input; later individual layer boundaries likewise pass on their
+captured inputs. The full-prefix boundary errors still grow after small
+upstream differences, consistent with the already reproduced quantization
+threshold sensitivity. The exact arithmetic source of the early rounding
+difference and its impact on warm generated text remain unresolved.
+
+Artifacts are under `/private/tmp/q35-q4-position0-full-prefix-snapshots-20261206`
+and `/private/tmp/q35-cpu-exact-sim-layer*-to-layer*-20261206`. The main
+two-position decode replay and full-prefix snapshot replay remained active
+during this audit. These are offline CPU/TTSim correctness checks only; no
+Pioneer hardware execution, valid warm generated output, or throughput was
+measured.
