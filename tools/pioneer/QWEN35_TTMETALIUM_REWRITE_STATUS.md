@@ -4658,3 +4658,21 @@ for a Tensix matrix engine and invokes `TensixMatmul`; the matrix path reads the
 Tensix dot-result registers. The graph declares 120 Blackhole cores. This
 verifies the intended code path and core geometry, not execution on the P100A.
 No Pioneer hardware or throughput has been measured.
+
+### Position-zero exact-input continuation through layer 24 (2026-12-06)
+
+The live 120-worker full-prefix TTSim run has produced snapshots through layer
+24. The independent CPU continuation receives each preceding TTSim hidden
+output as its exact input. Layers 17 and 18 pass with maximum absolute errors
+`2.98023224e-07` and `7.62939453e-06`; layer 19 fails at 357/2,560 values with
+maximum absolute error `4.89577651e-05`; layers 20 through 24 pass with maximum
+absolute errors `4.76837158e-07`, `4.76837158e-07`, `7.62939453e-06`,
+`3.81469727e-06`, and `2.86102295e-06`. Thus the dense layer-19 mismatch remains
+even with its exact TTSim input, unlike the upstream accumulated-drift cases.
+The audit continues through the remaining layers.
+
+The separate full two-position TTSim replay still reports its final RMS graph
+step without advancing across repeated polls; it has not produced the second
+position output. These results are simulator/CPU-oracle diagnostics only. No
+Pioneer hardware, warm valid output pair, throughput, or physical unload has
+been verified.
