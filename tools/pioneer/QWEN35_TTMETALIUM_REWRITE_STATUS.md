@@ -1,5 +1,23 @@
 # Latest offline checks, 2026-12-05
 
+## Explicit fused GDN accumulation candidate (2026-12-05)
+
+Added `--gdn-fma-candidate` to the compact TTSim builder. It compiles an
+unprofiled, non-loadable variant using explicit RV32 `fmaf` for the GDN
+prediction, state update, and readout sums. The matching Q4 block-integer and
+dense-K/V image built with an `8112/8192` resident graph stack envelope; text
+SHA-256 is `32b7dbf7c7239329febfe1ca5416c089a105b0bd5bb4b49842fda832032d61a7`.
+
+On the warm layer-5 attention-only replay, the FMA candidate matched the CPU
+residual trace within `5.24520874e-06` maximum / `1.14701574e-06` RMS, versus
+`5.7220459e-06` / `1.14795641e-06` for the non-FMA Q4 candidate. The full
+warm-layer replay still failed on `861/2560` rows, with maximum/RMS
+`8.18520784e-05` / `2.09198038e-05`; the non-FMA candidate was
+`8.18446279e-05` / `2.09192403e-05`. Thus explicit FMA slightly changes the
+residual but does not fix the amplified layer boundary. Keep it as a diagnostic
+variant only; the remaining accumulation difference is not solved. No hardware
+was accessed and there is no throughput result.
+
 ## Candidate warm layer-5 continuation (2026-12-05)
 
 The Q4 block-integer candidate was replayed through the matched warm layer-5

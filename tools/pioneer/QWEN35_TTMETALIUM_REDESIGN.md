@@ -782,3 +782,15 @@ failure to the small upstream residual difference propagated through the FFN.
 They do not identify the source of that residual difference. All runs were
 simulator-only and ended at the intentional fault record; their simulated
 times are not model throughput. No Pioneer hardware was accessed.
+
+## Explicit fused GDN accumulation candidate (2026-12-05)
+
+Added a TTSim-only candidate that uses explicit fused multiply-add for the
+GDN prediction, state-update, and readout accumulations. Its unprofiled
+non-loadable image built with an `8112/8192` resident graph stack envelope.
+On warm layer 5, it reduced the attention-residual maximum error slightly
+(`5.24520874e-06` versus `5.7220459e-06`), while the full-layer boundary still
+failed at `861/2560` rows and its maximum error moved slightly up to
+`8.18520784e-05`. This experiment does not validate the hypothesized FMA
+rounding fix; keep the variant diagnostic-only and continue tracing the
+residual difference. No Pioneer hardware or throughput measurement.

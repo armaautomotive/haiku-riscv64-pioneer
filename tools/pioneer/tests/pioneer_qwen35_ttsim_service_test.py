@@ -695,6 +695,9 @@ def main():
     q4_block_candidate = (args.image / 'q4-block-integer-candidate.marker').is_file()
     if q4_block_candidate and (not args.ttsim_unprofiled or args.compact_qualification):
         parser.error('Q4 block integer candidate can execute only in the unprofiled resident TTSim image')
+    gdn_fma_candidate = (args.image / 'gdn-fma-candidate.marker').is_file()
+    if gdn_fma_candidate and (not args.ttsim_unprofiled or args.compact_qualification):
+        parser.error('GDN FMA candidate can execute only in the unprofiled resident TTSim image')
     if dense_kv_paired and not args.recorded_layer_fixture:
         parser.error('dense K/V pair image requires a matching recorded numerical fixture')
     if ((args.resident_export_state or args.resident_import_state or args.resident_position_one_command)

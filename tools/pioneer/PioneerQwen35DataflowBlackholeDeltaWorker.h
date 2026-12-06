@@ -120,14 +120,23 @@ DataflowDeltaUpdatePanel(const float* query,const float* key,
 		for (unsigned keyLane=0;keyLane<DeltaWidth;keyLane++) {
 			const float decayed=stateRead[base+keyLane]*decay;
 			stateWrite[base+keyLane]=decayed;
+#ifdef PIONEER_QWEN35_TTSIM_GDN_FMA_CANDIDATE
+			prediction=__builtin_fmaf(decayed,key[keyLane],prediction);
+#else
 			prediction+=decayed*key[keyLane];
+#endif
 		}
 		const float correction=(value[valueLane]-prediction)*beta;
 		float readout=0;
 		for (unsigned keyLane=0;keyLane<DeltaWidth;keyLane++) {
 			const unsigned at=base+keyLane;
+#ifdef PIONEER_QWEN35_TTSIM_GDN_FMA_CANDIDATE
+			stateWrite[at]=__builtin_fmaf(key[keyLane],correction,stateWrite[at]);
+			readout=__builtin_fmaf(stateWrite[at],query[keyLane],readout);
+#else
 			stateWrite[at]+=key[keyLane]*correction;
 			readout+=stateWrite[at]*query[keyLane];
+#endif
 		}
 		output[valueLane]=readout;
 		if (!DataflowDeltaFinite(prediction) || !DataflowDeltaFinite(value[valueLane])
