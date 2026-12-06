@@ -1,5 +1,19 @@
 # Latest offline checks, 2026-12-06
 
+## Haiku rewrite build orchestration check (2026-12-06)
+
+The current checkout at `1354628dd5` was archived to the reachable Pioneer at
+`/boot/home/develop/qwen35-rewrite-1354628`. A follow-up strict, pinned Haiku
+SSH inspection found no compile process or output directory. The Haiku RISC-V
+compiler and the SDK-header symlink used by the compact witness builder are
+present, but `python3` is unavailable on Haiku; the builder itself is a Python
+orchestrator, so that invocation did not produce a build. This witness is
+explicitly non-packageable in any case. No driver was installed and no card
+inference was run. The next deployability step needs host-side orchestration
+that invokes the Pioneer compiler, followed by integration into the
+production-loadable driver path; compiling this witness alone cannot qualify
+the rewrite for Work mode.
+
 ## First-position layer-0 scalar projections (2026-12-06)
 
 Fixed the simulator-only isolated-slice generator so stateless projection
