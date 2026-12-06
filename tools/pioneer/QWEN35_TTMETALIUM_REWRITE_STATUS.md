@@ -1,5 +1,17 @@
 # Latest offline checks, 2026-12-06
 
+## Sequential warm layers 13–15 pass (2026-12-06)
+
+Extended the matched-input position-one TTSim boundary replay through layers
+13, 14, and 15. Each receives the exact previous TTSim layer output and its
+audited first-position recurrent H/D state or dense KV state. The 120-worker
+record/layout audits pass for each slice. All 2,560 hidden values match their
+CPU boundary references with maximum absolute errors `1.41561031e-07`,
+`2.38418579e-07`, and `1.41561031e-07`, respectively. Layer 15 is a dense
+attention layer and passes with imported first-position KV state. These are
+independent simulator slices; the layer-11 and layer-12 full-boundary drifts
+above remain unresolved. No Pioneer hardware was used.
+
 ## Layer 12 warm boundary localized (2026-12-06)
 
 The matched-input position-one recurrent layer-12 replay receives the exact
