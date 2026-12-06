@@ -4,15 +4,15 @@
 
 The two-position, 32-layer Q4 block-integer TTSim replay remains live in
 command session `65640`. It is using the 120-worker simulator and the clean
-CPU token/layer references for both positions. The latest observation was
-polling attempt 6,750 at graph address `0x51350d53`. That address stayed fixed
-for three polls, but a read-only process check showed the simulator alive at
-99% CPU after about 82 minutes, consistent with an expensive graph operation
-still computing. The diagnostic output directory is empty, so neither
-position has completed and there is no new correctness result. Continue
-polling this same session rather than restarting it. This is simulator-only
-evidence; no Pioneer card access, packageable image, valid warm output, or
-decode throughput is established.
+CPU token/layer references for both positions. At polling attempt 6,950, the
+progress word was `0x51350d53`; the protocol decodes it as graph step 426 of
+428 in Execute phase. A read-only process check showed the simulator alive at
+100% CPU after about 83 minutes, so the unchanged word indicates an expensive
+operation still computing rather than a dead process. The diagnostic output
+directory is empty, so neither position has completed and there is no new
+correctness result. Continue polling this same session rather than restarting
+it. This is simulator-only evidence; no Pioneer card access, packageable
+image, valid warm output, or decode throughput is established.
 
 ## Q4 block-integer candidate removes layer-2 Q8_0 flip (2026-12-06)
 
