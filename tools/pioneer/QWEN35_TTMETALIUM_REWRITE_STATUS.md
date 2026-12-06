@@ -37,6 +37,19 @@ RMS `2.97774442e-07`). These small state differences are confirmed against a
 fresh run, but their arithmetic source remains unresolved. No Pioneer
 hardware was accessed.
 
+## Layer-0 projection and convolution slices (2026-12-06)
+
+Using the fresh token-42 CPU layer trace and matching normalized activation,
+the layer-0 recurrent QKV projection passes all 8,192 values on 120 TTSim
+workers (maximum absolute error `7.62939453e-06`), and the 4,096-value gate
+projection passes within `3.81469727e-06`. With the CPU QKV vector and the
+zero position-0 convolution history, the 8,192-value convolution/SiLU output
+passes within `2.38418579e-07`. Together with the Alpha/Beta checks above,
+these isolate the unresolved layer-0 recurrent-state discrepancy to the
+delta-state update or accumulated input rounding, rather than the tested
+projection or convolution kernels. The isolated runs intentionally fault
+after capture and are simulator-only; no hardware was accessed.
+
 ## Deployability gap in the current full-replay candidate
 
 The live full-model TTSim replay uses the compact resident image built by
