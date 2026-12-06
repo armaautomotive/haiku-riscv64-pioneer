@@ -609,6 +609,10 @@ recurrent projection slice and FFN-only slice both pass the independent
 The recurrent output projection matches the CPU `linear_attn_out` trace across
 all 2,560 values (maximum absolute error `1.1920929e-07`). The simulated
 attention residual differs from its CPU trace by at most `5.7220459e-06`.
+As a stronger isolation, a fresh resident-image replay injected the
+CPU-derived normalized/gated GDN vector into the recurrent projection; all
+2,560 outputs again matched the CPU trace within `1.1920929e-07`. That replay
+reported 21.6 simulated seconds, which is not a decode-throughput result.
 Running the FFN slice with the CPU residual matches the CPU layer output within
 `1.63912773e-07`; running it with the simulated residual is bit-exact with the
 previous full TTSim layer result. This localizes the existing full-layer
