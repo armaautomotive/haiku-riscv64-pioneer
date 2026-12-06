@@ -4402,3 +4402,17 @@ is matched; it does not indicate a layer-2 recurrence failure. The remaining
 issue is the small upstream hidden-activation numerical difference and its
 sensitivity through later layers. All checks were simulator/offline oracle
 work; no Pioneer hardware or throughput was measured.
+
+### First-position layer-0 hidden and state comparison (2026-12-06)
+
+Compared the captured TTSim first-position recurrent state with an independent
+CPU two-position run from the same pinned GGUF. At layer 0, the hidden output
+differs by at most `2.38418579e-07` (RMS `2.28549435e-08`); the 24,576-value
+convolution state differs by at most `7.62939453e-06` (RMS
+`2.97774442e-07`), and the 524,288-value delta state by at most
+`1.07288361e-06` (RMS `3.98254382e-09`). These are small numerical differences,
+but the state is not byte-identical. This refines the earlier layer-8
+observation: layer 8 is where a large recurrent-state divergence first
+appears, while smaller layer-0 rounding differences are already present.
+Their effect on the later Q8_0 threshold remains to be controlled. This is
+offline CPU/TTSim evidence only; no card execution or throughput was measured.
