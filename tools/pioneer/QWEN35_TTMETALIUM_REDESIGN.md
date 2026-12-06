@@ -707,3 +707,13 @@ the CPU `trace-final_output-5.bin` within `1.19209290e-07` maximum
 remaining normalized-output and residual drift comes from upstream input
 differences, led by the Q4_K `z` projection's FP32 accumulation order. The
 full-layer output mismatch is still open.
+
+Follow-up: an offline numerical oracle also combined each pair of 16-value
+Tensix panels into a single 32-value Q4_K group before applying the affine
+scale, matching the quantization group's width. This did not improve the
+gate projection against the CPU trace: maximum error changed from
+`3.33786011e-06` to `3.81469727e-06`, while RMS changed from
+`3.70608686e-07` to `2.92748828e-07`. The existing panel-by-panel arithmetic
+remains the closer maximum-error result; the layer-5 full-output mismatch and
+the layer-7 activation-threshold divergence remain unresolved. No inference
+code was changed and no Pioneer hardware was accessed.
