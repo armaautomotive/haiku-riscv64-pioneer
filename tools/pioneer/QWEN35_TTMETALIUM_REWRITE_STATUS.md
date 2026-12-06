@@ -4345,7 +4345,14 @@ state files are byte-identical to the prior TTSim state. Comparing against the
 CPU state consumed by position one still shows the first recurrent-state
 divergence at layer 8 (conv max `0.0408887863`, delta max `0.0306868553`). In
 the CPU graph, `conv_states` is selected from recurrent memory before the
-separate `conv_state_update`, so this is the position-one input state.
+separate `conv_state_update`, so this is the position-one input state. A
+focused comparison of the saved layer-0 state found 7,318/24,576 convolution
+values and 496,389/524,288 delta values differ, with maximum absolute errors
+`7.62939453e-06` and `1.07288361e-06` respectively. The largest convolution
+difference is at flat index 18,551; the largest delta difference is at index
+373,680. These counts confirm the drift is widespread but small before the
+later layer-8 divergence; they do not identify the arithmetic source or
+establish a correctness fix.
 
 Position one was stopped after capturing warm layers 0–7 because the current
 candidate already failed the CPU final-hidden comparison. The correctly
