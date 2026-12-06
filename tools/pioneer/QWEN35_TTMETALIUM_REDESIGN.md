@@ -727,3 +727,16 @@ TTSim-vs-CPU `3.33786011e-06` maximum and `3.70608686e-07` RMS. This is a
 software emulation from the actual recorded weights and activation; it has not
 been implemented in SFPU, run in TTSim, or checked through the full layer. It
 is a candidate for the next Tensix arithmetic prototype, not a validated fix.
+
+Follow-up: a block-level variant of that oracle keeps one integer
+`sum(scale_g * dot32_g)` and one `sum(minimum_g * activation_sum32_g)` per
+output row and Q4_K block, then applies the FP32 weight and activation scales
+once per block. Across all 4,096 recurrent-gate outputs, its CPU-trace error
+is `1.90734863e-06` maximum and `1.97523858e-07` RMS. This is lower RMS than
+the per-group affine order above (`2.17701792e-07`) and the existing
+Tensix-panel-order emulation (`3.70608686e-07`), with the same `1.90734863e-06`
+maximum as the per-group oracle. It uses actual recorded weights and
+activations, but remains offline arithmetic only: it has not been implemented
+on a Tensix worker, run in TTSim, or checked through a full layer. It is a
+concrete candidate for a compile-guarded compute-path prototype; it does not
+resolve the full-layer mismatch or the layer-7 activation-threshold drift.

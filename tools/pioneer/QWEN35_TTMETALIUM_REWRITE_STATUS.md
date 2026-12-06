@@ -1,5 +1,19 @@
 # Latest offline checks, 2026-12-05
 
+## Q4_K block-level integer accumulation oracle (2026-12-05)
+
+Using the authenticated recurrent-gate weights, the exact normalized input,
+and its byte-identical Q8_K activation packing, an additional all-4,096-row
+offline oracle accumulated `scale_g * dot32_g` and `minimum_g * sum32_g` as
+integers for each Q4_K block, then applied the FP32 weight and activation
+scales once per block. Against the current CPU trace this produced maximum
+absolute error `1.90734863e-06` and RMS `1.97523858e-07`; the existing
+Tensix-panel-order emulation is `3.33786011e-06` maximum and
+`3.70608686e-07` RMS. This is a software arithmetic oracle over captured
+matrix results, not a Tensix/RISC-V implementation or TTSim execution. It
+does not establish the full-layer fix; layer-5 output and layer-7 activation
+threshold drift remain unresolved. No Pioneer hardware was accessed.
+
 ## Live Haiku preflight (2026-12-05)
 
 Strict SSH using the saved Haiku identity and pinned Haiku host key succeeded
