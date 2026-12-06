@@ -75,7 +75,7 @@ static bool Mark(const std::string& path) {
 }
 int main(int argc,char** argv) {
     (void)&q35_slice_handoff_fixture_main;
-    if (argc<4 || argc>7) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--ffn-only|--attention-context|--attention-norm|--ffn-norm|--delta-only|--delta-readout|--query-projection|--key-projection|--value-projection|--attention-output-projection|--recurrent-qkv-projection|--recurrent-output-projection|--recurrent-gate-projection|--ffn-gate-projection|--ffn-up-projection]\n",argv[0]);return 2;}
+    if (argc<4 || argc>7) {std::fprintf(stderr,"usage: %s full-fixture empty-output-directory layer [--warm-state] [--attention-only|--ffn-only|--attention-context|--attention-norm|--ffn-norm|--delta-only|--delta-readout|--query-projection|--key-projection|--value-projection|--attention-output-projection|--recurrent-qkv-projection|--recurrent-alpha-projection|--recurrent-beta-projection|--recurrent-output-projection|--recurrent-gate-projection|--ffn-gate-projection|--ffn-up-projection]\n",argv[0]);return 2;}
     bool warm=false,attentionOnly=false,ffnOnly=false,attentionContext=false,attentionNorm=false,ffnNorm=false,deltaOnly=false,deltaReadout=false;unsigned projection=0;
     for (int i=4;i<argc;i++) {
         if (!std::strcmp(argv[i],"--warm-state") && !warm) warm=true;
@@ -95,6 +95,8 @@ int main(int argc,char** argv) {
         else if (!std::strcmp(argv[i],"--ffn-gate-projection") && !projection) projection=7;
         else if (!std::strcmp(argv[i],"--ffn-up-projection") && !projection) projection=8;
         else if (!std::strcmp(argv[i],"--recurrent-qkv-projection") && !projection) projection=9;
+        else if (!std::strcmp(argv[i],"--recurrent-alpha-projection") && !projection) projection=10;
+        else if (!std::strcmp(argv[i],"--recurrent-beta-projection") && !projection) projection=11;
         else return 2;
     }
     if (unsigned(attentionOnly)+unsigned(ffnOnly)+unsigned(attentionContext)+unsigned(attentionNorm)+unsigned(ffnNorm)+unsigned(deltaOnly)+unsigned(deltaReadout)+unsigned(projection!=0)>1) return 2;
@@ -105,6 +107,7 @@ int main(int argc,char** argv) {
     if (projection==6 && Dense(layer)) return 2;
     if (projection==5 && Dense(layer)) return 2;
     if (projection==9 && Dense(layer)) return 2;
+    if ((projection==10 || projection==11) && Dense(layer)) return 2;
     std::vector<DataflowGraphRunDescriptor> descriptors(DataflowCoreCount);
     if (!ReadExact((source+"/templates.bin").c_str(),descriptors.data(),descriptors.size()*sizeof(descriptors[0]))) return 1;
     FILE* input=std::fopen((source+"/records.bin").c_str(),"rb");if (!input) return 1;
@@ -164,17 +167,20 @@ int main(int argc,char** argv) {
     }
     if (projection) {
         const unsigned layerStart=start;
-        const unsigned wantedRows=(projection==1 || projection==9)?8192U:(projection==4 || projection==5)?Hidden
+        const unsigned wantedRows=(projection==1 || projection==9)?8192U
+            :(projection==10 || projection==11)?32U:(projection==4 || projection==5)?Hidden
             :projection==6?4096U:(ffnProjection?Ffn:1024U);
         // The paired K/V step uses different workspace shapes on its two
         // worker groups; distinguish them by the recorded output rowspace.
         const unsigned wantedSpaceRows=projection==2?DeltaInner
             :projection==3 || projection==4 || projection==5 || ffnProjection?Ffn:projection==6?4096U:0U;
         const unsigned wantedInputs=projection==4 || projection==5?DeltaInner:Hidden;
-        const unsigned targetCore=projection==8?DataflowCoreCount/2:0U;
+        const unsigned targetCore=projection==8?DataflowCoreCount/2
+            :projection==10?116U:projection==11?118U:0U;
         bool found=false;
         for (unsigned core=targetCore;core<DataflowCoreCount && !found;core++) {
-            if (ffnProjection && core!=targetCore) break;
+            if ((ffnProjection || projection==10 || projection==11)
+                && core>=targetCore+(projection==10 || projection==11?2U:1U)) break;
             const uint64_t offset=(uint64_t(core)*DataflowGraphDecodeSteps+layerStart)*sizeof(DataflowStreamRecord);
             if (fseeko(input,off_t(offset),SEEK_SET)) return 1;
             for (unsigned step=layerStart;step<DataflowGraphDecodeSteps;step++) {
@@ -186,7 +192,8 @@ int main(int argc,char** argv) {
                 if (!invocation.Valid()) return 1;
                 if (invocation.outputRows==wantedRows && invocation.inputs==wantedInputs
                     && (!wantedSpaceRows || invocation.output.rows==wantedSpaceRows)) {
-                    if (projection==4 || projection==5 || projection==6 || projection==9 || ffnProjection) start=step;
+                    if (projection==4 || projection==5 || projection==6 || projection==9
+                        || projection==10 || projection==11 || ffnProjection) start=step;
                     finish=step+1;found=true;break;
                 }
             }
@@ -216,11 +223,16 @@ int main(int argc,char** argv) {
             }
             if (!step || (step+1==executed && !attentionContext && !projection)) {
                 RowSpace activation{};
-                if (!step && (projection==4 || projection==5 || projection==6 || projection==9 || ffnProjection) && record.header[5]==DataflowProgramMagic) {
+                if (!step && (projection==4 || projection==5 || projection==6 || projection==9
+                    || projection==10 || projection==11 || ffnProjection) && record.header[5]==DataflowProgramMagic) {
                     DataflowCoreInvocation invocation{};DataflowDynamicRead(record,invocation);
                     if (!invocation.Valid() || invocation.inputs!=(projection==4 || projection==5?DeltaInner:Hidden)
-                        || (projection==9 ? (invocation.outputRows!=8192U && invocation.outputRows!=32U)
-                            : invocation.outputRows!=(projection==4 || projection==5?Hidden:projection==6?4096U:ffnProjection?Ffn:Hidden))) return 1;
+                        || (projection==9 || projection==10 || projection==11
+                            ? (invocation.outputRows!=8192U && invocation.outputRows!=32U)
+                            : invocation.outputRows!=(projection==4 || projection==5?Hidden:projection==6?4096U:ffnProjection?Ffn:Hidden))) {
+                        std::fprintf(stderr,"invalid projection input core=%u kind=%u valid=%u inputs=%u rows=%u\n",
+                            core,projection,invocation.Valid(),invocation.inputs,invocation.outputRows);return 1;
+                    }
                     if (projection==5) {
                         if (!SliceRows(invocation.input,DataflowProjectionRecurrentVBase,DeltaInner,activation)) return 1;
                     } else if (projection==6) {
@@ -301,12 +313,14 @@ int main(int argc,char** argv) {
             if (projection && step+1==executed) {
                 DataflowCoreInvocation invocation{};DataflowDynamicRead(record,invocation);
                 if (!invocation.Valid()) return 1;
-                const unsigned wantedRows=(projection==1 || projection==9)?8192U:(projection==4 || projection==5)?Hidden
+                const unsigned wantedRows=(projection==1 || projection==9)?8192U
+                    :(projection==10 || projection==11)?32U:(projection==4 || projection==5)?Hidden
                     :projection==6?4096U:ffnProjection?Ffn:1024U;
                 const unsigned wantedSpaceRows=projection==2?DeltaInner
                     :projection==3 || projection==4 || projection==5 || ffnProjection?Ffn:projection==6?4096U:0U;
                 const unsigned wantedInputs=projection==4 || projection==5?DeltaInner:Hidden;
-                const bool selectedFfnCore=!ffnProjection
+                const bool selectedFfnCore=projection==10?(core>=116 && core<118)
+                    :projection==11?(core>=118 && core<120):!ffnProjection
                     || (projection==7?core<DataflowCoreCount/2:core>=DataflowCoreCount/2);
                 if (selectedFfnCore && invocation.outputRows==wantedRows && invocation.inputs==wantedInputs
                     && (!wantedSpaceRows || invocation.output.rows==wantedSpaceRows)) {
@@ -378,13 +392,14 @@ int main(int argc,char** argv) {
     }
     if (std::ferror(oldLayout) || !weights || streams!=DataflowCoreCount
         || ((projection==5 || projection==6)?!EmitOutputPrefix(newLayout,'I',expectedInput,projection==5?DeltaInner:Hidden)
-            :(ffnProjection || projection==9)?!EmitOutputPrefix(newLayout,'I',expectedInput,Hidden)
+            :(ffnProjection || projection==9 || projection==10 || projection==11)?!EmitOutputPrefix(newLayout,'I',expectedInput,Hidden)
             :(attentionNorm||ffnNorm||attentionOnly||ffnOnly)?!EmitOutputPrefix(newLayout,'I',expectedInput,Hidden)
             :!EmitSpace(newLayout,'I',expectedInput))
         || ((attentionContext || deltaOnly || deltaReadout)?!EmitOutputPrefix(newLayout,'O',expectedOutput,DeltaInner)
             :(attentionNorm||ffnNorm||attentionOnly||ffnOnly)?!EmitOutputPrefix(newLayout,'O',expectedOutput,Hidden)
             :projection?!EmitOutputPrefix(newLayout,'O',expectedOutput,
-                (projection==1 || projection==9)?8192:(projection==4 || projection==5)?Hidden:projection==6?4096:ffnProjection?Ffn:1024)
+                (projection==1 || projection==9)?8192:(projection==10 || projection==11)?32
+                    :(projection==4 || projection==5)?Hidden:projection==6?4096:ffnProjection?Ffn:1024)
             :!EmitSpace(newLayout,'O',expectedOutput))
         || (!warm && (Dense(layer) ? (historyRead.count || stateRead.count)
                          : (!EmitZeroSpace(newLayout,historyRead) || !EmitZeroSpace(newLayout,stateRead)))
@@ -420,7 +435,8 @@ int main(int argc,char** argv) {
         :projection==3?"/value-projection.marker"
         :projection==4?"/attention-output-projection.marker"
         :projection==5?"/recurrent-output-projection.marker":projection==6?"/recurrent-gate-projection.marker"
-        :projection==7?"/ffn-gate-projection.marker":projection==8?"/ffn-up-projection.marker":"/recurrent-qkv-projection.marker"))) return 1;
+        :projection==7?"/ffn-gate-projection.marker":projection==8?"/ffn-up-projection.marker"
+        :projection==9?"/recurrent-qkv-projection.marker":projection==10?"/recurrent-alpha-projection.marker":"/recurrent-beta-projection.marker"))) return 1;
     for (const char* marker:{"fused-rms-save.marker","dense-kv-pair.marker"}) {
         const std::string path=source+"/"+marker;
         if (access(path.c_str(),F_OK)==0 && !Mark(output+"/"+marker)) return 1;

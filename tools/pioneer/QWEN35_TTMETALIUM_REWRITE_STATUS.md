@@ -21,6 +21,11 @@ The fused RMS/save and QKV slice also passed for the warm token 261 against its
 natural position-one CPU trace, with maximum absolute error `5.7220459e-06`.
 For recurrent layer 1, a projection-only warm replay passed all 8,192 values
 with maximum absolute error `3.33786011e-06` against the CPU QKV trace.
+Repeating layer 1 with its upstream activation taken from the TTSim-driven CPU
+continuation produced a CPU layer boundary within `7.15255737e-07` of the
+captured TTSim boundary, then matched the recurrent QKV projection within
+`2.38418579e-06`. Separate all-worker checks for its 32-value alpha and beta
+projections each passed with maximum absolute error `9.53674316e-07`.
 The layer-slice audit verifies the records, input/output ranges, and weight
 separation; these simulator runs intentionally fault at their terminal
 record.
@@ -41,6 +46,13 @@ quiesced0 cold0 active_owner0 open_count1 guard1;CPU_METADATA_ONLY`. This
 clears the required idle preflight at that time only. No driver, model file,
 hardware state, or power state was changed; no card inference was run. Repeat
 the preflight immediately before any future device operation.
+
+The local pinned 4B artifact was reauthenticated on the same open handle:
+2,740,937,888 bytes, 426 tensors, publisher revision
+`e87f176479d0855a907a41277aca2f8ee7a09523`, SHA-256
+`00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4`. The
+layout verifier and its nine negative checks passed. This is artifact
+authentication and host layout evidence only, not model execution.
 
 ## Warm layer-2 mismatch isolated to its upstream activation (2026-12-06)
 
