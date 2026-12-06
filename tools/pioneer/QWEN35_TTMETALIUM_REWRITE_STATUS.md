@@ -59,6 +59,17 @@ is therefore at layer 7. Trace artifacts are under
 `/private/tmp/q35-riscv32-probe-20261204/cpu-p0-{cpurefinput,siminput}-layer6-trace7-current/`.
 The layer-6 traces are in the corresponding `*-layer5-trace6-current/` directories.
 
+## Layer 6 same-input boundary confirmation (2026-12-05)
+
+The saved position-zero TTSim layer-6 output was compared against a standalone
+CPU continuation fed the exact TTSim layer-5 output. The layer-5 input capture
+matched byte-for-byte; all 2,560 layer-6 outputs remain within the established
+`2e-5` slice tolerance (maximum absolute error `9.53674316e-06`, RMS
+`2.44448053e-07`). This does not validate every internal layer-6 operation,
+but it provides no evidence of a large layer-6 worker error. The layer-7 Q8_K
+flip follows the small upstream boundary difference and its quantization
+threshold. No inference code changed and no Pioneer hardware was accessed.
+
 ## Exact simulator-state warm audit (2026-12-05)
 
 A fresh two-position 428-step TTSim replay exported the full first-position
