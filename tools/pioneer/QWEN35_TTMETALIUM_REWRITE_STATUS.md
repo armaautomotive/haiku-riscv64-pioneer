@@ -4,18 +4,16 @@
 
 The two-position, 32-layer Q4 block-integer TTSim replay remains live in
 command session `65640`. It is using the 120-worker simulator and the clean
-CPU token/layer references for both positions. At polling attempt 7,350, the
-progress word was `0x51350d53`; the protocol decodes it as graph step 426 of
-428 in Execute phase. The fixture maps its corresponding record 427 to
-`DataflowProgramMagic`; `DataflowProjectionMatchesTiedOutput` verifies that
-this is the 248,320-row tied vocabulary projection and requires all 120
-Tensix cores. Record 428 is the following Argmax operation. A read-only
-process check showed the simulator alive at 99.2% CPU after about 90 minutes.
-The diagnostic output directory is empty, so neither position has completed
-and there is no new correctness result. Continue polling this same session
-rather than restarting it. This is simulator-only evidence; no Pioneer card
-access, packageable image, valid warm output, or decode throughput is
-established.
+CPU token/layer references for both positions. Position zero completed with
+token `261`, matching the CPU reference, but its final hidden boundary failed:
+2,558/2,560 rows differed, with maximum absolute error `0.425130367` and
+maximum scaled error `0.33692944`. The saved candidate output is
+`/private/tmp/q35-q4-candidate-full-decode-20261206/position0-layer31.bin`.
+The replay has started position one and was at graph step 3/428 at polling
+attempt 50; the same process remains active at about 100% CPU. Matching the
+selected token does not qualify the failed hidden boundary. Continue polling
+this same session. This is simulator-only evidence; no Pioneer card access,
+packageable image, valid warm output, or decode throughput is established.
 
 ## Q4 block-integer candidate removes layer-2 Q8_0 flip (2026-12-06)
 
