@@ -1,5 +1,25 @@
 # Latest offline checks, 2026-12-05
 
+## Post-attention normalization boundary and NEON-order probe (2026-12-05)
+
+Added an isolated `--ffn-norm` layer fixture so the post-attention RMS output
+can be compared independently from the following FFN. With the exact CPU
+attention residual injected, all 2,560 normalized values match the CPU trace
+bit-for-bit. With the warm TTSim attention residual, the output misses 34 of
+2,560 values at the `2e-5` tolerance; maximum absolute error is
+`3.07261944e-05`. The attention residual itself differs by at most
+`5.7220459e-06`.
+
+Q8_K packing of the CPU, FMA-candidate, and NEON-order post-attention norm
+outputs keeps every quantized lane and block sum identical across all ten
+blocks; only the per-block floating scale differs. This localizes the
+activation packing change to scale values, not integer threshold flips. The
+NEON-order candidate yields 34 out-of-tolerance values (maximum
+`3.07261944e-05`), versus 35 for the FMA candidate (maximum
+`3.08156013e-05`), too small a change to resolve the boundary. The candidate
+was removed; keep `--ffn-norm` as a diagnostic fixture. All runs used TTSim,
+not the Pioneer; they provide no hardware output or throughput evidence.
+
 ## Explicit fused GDN accumulation candidate (2026-12-05)
 
 Added `--gdn-fma-candidate` to the compact TTSim builder. It compiles an

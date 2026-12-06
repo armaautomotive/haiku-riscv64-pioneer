@@ -732,6 +732,8 @@ def main():
                                     (args.recorded_layer_fixture / 'recurrent-gate-projection.marker').is_file())
     delta_output_slice = bool(layer_slice and ((args.recorded_layer_fixture / 'delta-only.marker').is_file()
                                                or (args.recorded_layer_fixture / 'delta-readout.marker').is_file()))
+    rms_norm_slice = bool(layer_slice and ((args.recorded_layer_fixture / 'attention-norm.marker').is_file()
+                                           or (args.recorded_layer_fixture / 'ffn-norm.marker').is_file()))
     warm_slice = bool(layer_slice and (args.recorded_layer_fixture / 'warm-layer.marker').is_file())
     warm_stateless = bool(warm_slice and (args.recorded_layer_fixture / 'warm-stateless.marker').is_file())
     if (warm_slice and not warm_stateless) != bool(args.recorded_warm_layer_state):
@@ -750,6 +752,8 @@ def main():
         parser.error('only one isolated output width may be selected')
     if delta_output_slice != args.recorded_delta_output:
         parser.error('delta-only fixture and recurrent output mode must match')
+    if rms_norm_slice != args.recorded_rms_output:
+        parser.error('RMS normalization fixture and recorded RMS output mode must match')
     if recurrent_output_projection_slice != args.recorded_recurrent_output_projection:
         parser.error('recurrent output fixture and projection mode must match')
     if recurrent_gate_projection_slice != args.recorded_z_output:
