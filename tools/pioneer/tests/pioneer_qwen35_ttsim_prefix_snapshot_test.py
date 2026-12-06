@@ -30,6 +30,11 @@ for core in range(120):
 
 points = service.recorded_prefix_snapshot_points(records, count, 5, 2)
 assert points == [(2, [(0, 0x05000000, 0, 9216)])]
+terminal_records = bytearray(120 * 5 * 2048)
+for core in range(120):
+    terminal_records[core * 5 * 2048:(core + 1) * 5 * 2048] = \
+        records[core * count * 2048:core * count * 2048 + 5 * 2048]
+assert service.recorded_prefix_snapshot_points(terminal_records, 5, 5, 2) == points
 for step, phase, result in ((1, 5, 'waiting'), (2, 1, 'safe'), (2, 2, 'safe'),
                             (2, 3, 'safe'), (2, 4, 'missed'), (3, 1, 'missed')):
     assert service.recorded_snapshot_progress(0x51350000 | (step << 3) | phase, 2) == result

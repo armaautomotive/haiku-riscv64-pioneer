@@ -75,7 +75,7 @@ def recorded_prefix_snapshot_points(records, record_count, executed, layers):
     and write disjoint destinations. The emulator is frozen while the host reads DRAM.
     This is an observation aid, not hardware completion or ownership proof.
     """
-    if (not 2 <= layers <= 32 or not 1 <= executed < record_count
+    if (not 2 <= layers <= 32 or not 1 <= executed <= record_count
             or len(records) != 120 * record_count * 2048):
         raise ValueError('invalid snapshot fixture')
 
@@ -1247,8 +1247,6 @@ def main():
                     or len(records) != 120 * record_count * 2048):
                 raise ValueError('unexpected recorded layer fixture size')
             capture_boundaries = args.recorded_prefix_snapshots or args.recorded_warm_snapshots
-            if capture_boundaries and full_prompt and not decode:
-                raise ValueError('full-model layer snapshots require a complete decode')
             if capture_boundaries and struct.unpack_from('<2I', command, 32) != (42, 0):
                 raise ValueError('layer snapshots require token 42 at position zero')
             snapshot_points = (recorded_prefix_snapshot_points(records, record_count, executed, layers)
