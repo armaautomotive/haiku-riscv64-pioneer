@@ -15,9 +15,10 @@ parse = lambda p: [line.split() for line in p.read_text().splitlines()]
 old = parse(source / 'layout.txt'); new = parse(sliced / 'layout.txt')
 old_config = [tuple(map(int, x[1:])) for x in old if x[0] == 'C']
 new_config = [tuple(map(int, x[1:])) for x in new if x[0] == 'C']
-assert len(old_config) == len(new_config) == 1 and old_config[0][3] == 1
+assert len(old_config) == len(new_config) == 1
 count = old_config[0][2]
-assert count in (428, 436, 500, 524, 532)
+assert count in (425, 428, 436, 500, 524, 532)
+assert old_config[0][3] == (0 if count == 425 else 1)
 assert new_config[0][0] == layer + 1 and new_config[0][3] == 0
 executed, records = new_config[0][1:3]
 assert 1 <= executed < count and records == executed + 1 and start + executed <= count
@@ -32,7 +33,7 @@ delta_readout = (sliced / 'delta-readout.marker').is_file()
 conv_only = (sliced / 'conv-only.marker').is_file()
 assert sum((attention_only, ffn_only, context_only, norm_only, delta_only, delta_readout, conv_only)) <= 1
 projection_markers = [name for name in ('query', 'key', 'value', 'recurrent-output', 'recurrent-gate',
-                                         'recurrent-qkv', 'recurrent-alpha', 'recurrent-beta')
+                                         'recurrent-qkv', 'recurrent-alpha', 'recurrent-beta', 'ffn-down')
                       if (sliced / f'{name}-projection.marker').is_file()]
 attention_output_projection = (sliced / 'attention-output-projection.marker').is_file()
 assert len(projection_markers) + int(attention_output_projection) <= 1
@@ -58,7 +59,7 @@ for kind in ('I', 'O'):
         banks.add(bank); next_row += rows
     output_rows = (8192 if projection in ('query', 'recurrent-qkv')
                    else 32 if projection in ('recurrent-alpha', 'recurrent-beta')
-                   else 2560 if attention_only or ffn_only or projection in ('attention-output', 'recurrent-output')
+                   else 2560 if attention_only or ffn_only or projection in ('attention-output', 'recurrent-output', 'ffn-down')
                    else 4096 if delta_only or delta_readout else 1024 if projection
                    else 4096 if context_only else 2560 if norm_only else 8192 if conv_only else 9216)
     if projection == 'recurrent-gate':
@@ -166,6 +167,12 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                             break
                         cropped.append((bank, address, first, min(count_rows, 2560 - first)))
                     assert cropped == layouts['I']
+                elif projection == 'ffn-down':
+                    header = struct.unpack_from('<16I', after)
+                    magic, version, actual_core, _, inputs, result_rows = struct.unpack_from('<6I', after, 64)
+                    assert (header[5], magic, version, actual_core, inputs, result_rows) == (
+                        0x31504635, 0x31504635, 4, core, 9216, 2560)
+                    assert row_space(after, 78)[3] == layouts['I']
                 elif conv_only:
                     header = struct.unpack_from('<16I', after)
                     magic, version, actual_core, actual_layer, position = struct.unpack_from('<5I', after, 64)
@@ -202,7 +209,7 @@ with (source / 'records.bin').open('rb') as original, (sliced / 'records.bin').o
                     magic, version, actual_core, _, _, result_rows = struct.unpack_from('<6I', after, 64)
                     expected_rows = (8192 if projection in ('query', 'recurrent-qkv')
                                      else 32 if projection in ('recurrent-alpha', 'recurrent-beta')
-                                     else 2560 if projection in ('attention-output', 'recurrent-output')
+                                     else 2560 if projection in ('attention-output', 'recurrent-output', 'ffn-down')
                                      else 4096 if projection == 'recurrent-gate' else 1024)
                     if projection == 'recurrent-qkv' and result_rows == 32:
                         assert (header[5], magic, version, actual_core) == (0x31504635, 0x31504635, 4, core)

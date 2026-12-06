@@ -776,6 +776,8 @@ def main():
                                      (args.recorded_layer_fixture / 'ffn-gate-projection.marker').is_file())
     ffn_up_projection_slice = bool(layer_slice and
                                    (args.recorded_layer_fixture / 'ffn-up-projection.marker').is_file())
+    ffn_down_projection_slice = bool(layer_slice and
+                                     (args.recorded_layer_fixture / 'ffn-down-projection.marker').is_file())
     delta_output_slice = bool(layer_slice and ((args.recorded_layer_fixture / 'delta-only.marker').is_file()
                                                or (args.recorded_layer_fixture / 'delta-readout.marker').is_file()))
     conv_output_slice = bool(layer_slice and (args.recorded_layer_fixture / 'conv-only.marker').is_file())
@@ -1579,6 +1581,7 @@ def main():
                     next_row += rows
                 if next_row != (output_rows if args.recorded_recurrent_output_projection or args.recorded_delta_output or args.recorded_conv_output or args.recorded_rms_output or args.recorded_z_output or args.recorded_qkv_output
                                 or attention_only_slice or ffn_only_slice
+                                or ffn_down_projection_slice
                                 or args.recorded_scalar_output or args.recorded_kv_projection_output
                                 or args.recorded_context_projection_output else 9216):
                     raise ValueError('incomplete recorded output layout')

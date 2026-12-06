@@ -1,44 +1,54 @@
 # Latest offline checks, 2026-12-06
 
-## Full Q4 candidate replay checkpoint (2026-12-06)
+## Full-model status and layer-19 isolation
 
-The two-position, 32-layer Q4 block-integer TTSim replay remains live in
-command session `65640`. It is using the 120-worker simulator and the clean
-CPU token/layer references for both positions. Position zero completed with
-token `261`, matching the CPU reference, but its final hidden boundary failed:
-2,558/2,560 rows differed, with maximum absolute error `0.425130367` and
-maximum scaled error `0.33692944`; RMS error is `0.0804838` across all 2,560
-values (candidate/reference RMS `1.44236` / `1.41117`). The saved candidate output is
-`/private/tmp/q35-q4-candidate-full-decode-20261206/position0-layer31.bin`.
-The replay has started position one and reached graph step 224/428 in Barrier
-phase at polling attempt 3,500; the same process remains active at 99.9% CPU
-after about 139 minutes. Matching the selected token does not qualify the
-failed hidden boundary. Continue polling this same session. This is
-simulator-only evidence; no Pioneer card access, packageable image, valid warm
-output, or decode throughput is established.
+The two-position, 32-layer Q4 block-integer TTSim replay has exited. It
+selected tokens `261` and `89598`, both matching the CPU reference, but neither
+position passed final-hidden comparison. Position zero differs at 2,558/2,560
+values (maximum absolute error `0.425130367`); position one differs at
+2,558/2,560 values (maximum absolute error `0.191139668`). Matching token IDs
+do not qualify these as valid outputs. The prompt replay also reaches layer 31
+but fails its final hidden comparison. The completed two-position simulation
+reported 1,553,600,000 instructions over 11,546.6 simulated seconds (about
+134.6 KHz); this is simulator instruction throughput, not decode tokens/sec.
+The old command-session handles are no longer live. These are simulator-only
+results; no Pioneer inference or performance is established.
 
-## Full-prefix boundary snapshots enabled (2026-12-06)
+The exact-input CPU continuation audit passes every checked boundary except
+dense layer 19. Its FFN-only slice still differs at 357/2,560 values, with
+maximum absolute error `4.89130616e-05`, when given the exact TTSim attention
+residual and compared with a CPU continuation using that same residual.
+Substage checks now show:
 
-Enabled snapshots on the 425-record full-model prompt graph. Its final layer
-has no following save record for a safe inter-layer observation, so the
-snapshot validator records the 31 preceding boundaries and the runner saves
-the final hidden output through its normal completion path. The runner now
-adjusts the standalone command's graph count and checksum from 428 decode
-steps to 425 prompt steps. The focused prefix-snapshot and state-handoff tests
-pass. Applying the validator to the exact 425-record-per-core prefix of the
-active fixture returns 31 verified boundaries (first target 14, last target
-411); a 425-record prompt fixture with a rechecksummed command was prepared at
-`/private/tmp/q35-full-prompt-snapshot-fixture-20261206`. The follow-up
-TTSim run is now active in command session `97735`, using that 425-record
-fixture and the 120-worker candidate image. At poll 950 it reached graph step
-58/425 and has captured layers 0–3. They match the independent CPU boundaries
-with maximum absolute errors `1.1920929e-07`, `2.38418579e-07`,
-`9.53674316e-07`, and `1.90734863e-06`, respectively. The simulator remains
-active at 99.8% CPU after about 12.5 minutes. The two-position decode replay
-remains active in session `65640` around step 224/428. The prefix-only run can
-locate the first growing hidden-state drift without executing the tied
-vocabulary projection and Argmax. Both are simulator-only; no hardware
-qualification is implied.
+- Layer-19 attention-only slice: all 2,560 values pass, maximum error
+  `3.81469727e-06`.
+- FFN RMS output: exact match.
+- Gate and up projections: 9,216 values each pass, maximum errors
+  `1.07288361e-06` and `5.96046448e-07`.
+- Down projection: with the exact CPU gated activation as input, all 2,560
+  outputs pass, maximum error `2.38418579e-07`.
+
+These matched-input results narrow the remaining FFN discrepancy to the
+SiLU-to-down-projection activation path or its interaction with the complete
+FFN sequence; they do not yet identify the cause. A separate SiLU TTSim run
+failed during worker startup before the operation, so it supplies no numerical
+result. The layer-slice builder and validators now support the prompt fixture's
+425-step stream and isolate the FFN down projection. No hardware was accessed.
+
+## Deployability and hardware gate
+
+The rewrite is still not ready for Pioneer Work mode. Before any card access,
+repeat the strict OS-matched SSH check from `PIONEER_SSH_ACCESS.md`, verify the
+prior diagnostic is terminal, and independently verify the stable driver is
+idle. Full-model output correctness, two valid warm runs, separate load/prompt/
+decode timings, clean unload, and the 100 decode tokens/sec target remain
+unverified. The 27B setup remains preserved.
+
+The latest tested source edits are limited to the simulator-only layer-slice
+fixture and its validators. The full prompt replay fixture is at
+`/private/tmp/q35-full-prompt-snapshot-fixture-20261206`; exact layer-19 CPU
+traces are at
+`/private/tmp/q35-cpu-layer19-after-ttsim-attn-residual-20261206`.
 
 ## Q4 block-integer candidate removes layer-2 Q8_0 flip (2026-12-06)
 
