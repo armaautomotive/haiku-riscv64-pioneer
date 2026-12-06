@@ -1,5 +1,18 @@
 # Latest offline checks, 2026-12-06
 
+## Layers 16–17 warm replay results (2026-12-06)
+
+Layer 16 passes its matched-input position-one full boundary across all 2,560
+values with maximum absolute error `1.86264515e-07`. Layer 17's matched-input
+full boundary fails at 2,381/2,560 values (maximum `0.000818528235`). Its
+4,096-value GDN readout matches CPU within `1.31130219e-06`; recurrent output
+projection and attention residual differ by at most `1.28149986e-05` and
+`1.29938126e-05`, respectively. Injecting the exact TTSim attention residual
+into the CPU oracle makes the downstream full layer match within
+`4.76837158e-07`, showing that the small upstream difference is amplified by
+the downstream FFN. These are simulator-only checks; the strict full layer-17
+boundary remains a failure. No Pioneer hardware was used.
+
 ## Sequential warm layers 13–15 pass (2026-12-06)
 
 Extended the matched-input position-one TTSim boundary replay through layers
