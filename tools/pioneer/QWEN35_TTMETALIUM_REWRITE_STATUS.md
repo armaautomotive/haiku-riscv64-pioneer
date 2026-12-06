@@ -1,5 +1,17 @@
 # Latest offline checks, 2026-12-06
 
+## Exact-input warm layer-7 dense replay passes (2026-12-06)
+
+The first layer-7 warm replay appeared to fail against a CPU continuation that
+had computed its own layers 0–6. Regenerated the CPU continuation with layer 6
+replaced by the exact TTSim warm activation and layer 7's first-position KV
+state injected from the audited TTSim state. The same 14-step TTSim layer-7
+replay then matched the CPU layer boundary across 2,560 values with maximum
+absolute error `1.90734863e-06`. The apparent large layer-7 error was therefore
+caused by comparing different upstream inputs; it is not evidence of a layer-7
+worker arithmetic defect. Later layers and full-model token validity remain
+unverified. No Pioneer hardware was used.
+
 ## Seven consecutive complete warm layers pass on TTSim (2026-12-06)
 
 Extended the complete warm boundary replay through layer 6. Layers 0–6 match
@@ -10,9 +22,10 @@ respectively. Layer 0 starts from token 261's embedding; each subsequent
 layer uses the preceding TTSim warm activation and imported first-position
 state. Every slice passed its all-120-worker record, memory-range, and
 weight-separation audit, then intentionally faulted at its terminal record.
-This narrows the reported warm drift to a later layer; layer 7 remains
-unverified. No full-model output, physical-card run, unload, or throughput
-result is established. No Pioneer hardware was used.
+This validates sequential warm layer boundaries through layer 6; layer 7 now
+also passes when the CPU oracle receives the exact TTSim input and state. No
+full-model output, physical-card run, unload, or throughput result is
+established. No Pioneer hardware was used.
 
 ## Two consecutive complete warm recurrent layers pass on TTSim (2026-12-06)
 
