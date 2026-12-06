@@ -1,5 +1,24 @@
 # Latest offline checks, 2026-12-06
 
+## Q4 block-integer candidate removes layer-2 Q8_0 flip (2026-12-06)
+
+Ran the non-packageable Q4 block-integer resident candidate on 120 simulated
+workers and captured first-position boundaries 0–3. The prefix-only diagnostic
+was deliberately stopped after layer 3; its partial output is not a full
+replay pass. Against the independent CPU prefix, the four boundaries differ
+by maxima `1.1920929e-07`, `2.38418579e-07`, `9.53674316e-07`, and
+`1.90734863e-06` respectively. A same-input CPU continuation using the exact
+simulator layer-1 activation matches the candidate layer-2 output within
+`9.53674316e-07` maximum / `3.75296955e-08` RMS.
+
+For layer 2, the candidate's normalized input differs from the ordinary CPU
+path by at most `2.86102295e-06` / `3.41830885e-07` RMS, yet the pinned
+`ggml_quantize_row_q8_0_ref` produces identical scales and all 2,560 Q8_0
+lanes. Thus this candidate removes the previously observed layer-2 threshold
+flip without changing quantization semantics. The full-model effect is not
+known yet; a two-position TTSim continuation is running. The candidate remains
+simulator-only and non-packageable. No Pioneer hardware was accessed.
+
 ## Haiku rewrite build orchestration check (2026-12-06)
 
 The current checkout at `1354628dd5` was archived to the reachable Pioneer at
