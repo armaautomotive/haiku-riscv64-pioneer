@@ -10,9 +10,9 @@ token `261`, matching the CPU reference, but its final hidden boundary failed:
 maximum scaled error `0.33692944`; RMS error is `0.0804838` across all 2,560
 values (candidate/reference RMS `1.44236` / `1.41117`). The saved candidate output is
 `/private/tmp/q35-q4-candidate-full-decode-20261206/position0-layer31.bin`.
-The replay has started position one and reached graph step 171/428 in Barrier
-phase at polling attempt 2,700; the same process remains active at 96.4% CPU
-after about 128 minutes. Matching the selected token does not qualify the
+The replay has started position one and reached graph step 187/428 in Barrier
+phase at polling attempt 2,950; the same process remains active at 100% CPU
+after about 131 minutes. Matching the selected token does not qualify the
 failed hidden boundary. Continue polling this same session. This is
 simulator-only evidence; no Pioneer card access, packageable image, valid warm
 output, or decode throughput is established.
@@ -30,12 +30,13 @@ active fixture returns 31 verified boundaries (first target 14, last target
 411); a 425-record prompt fixture with a rechecksummed command was prepared at
 `/private/tmp/q35-full-prompt-snapshot-fixture-20261206`. The follow-up
 TTSim run is now active in command session `97735`, using that 425-record
-fixture and the 120-worker candidate image. It reached graph step 10/425 in
-Barrier phase at poll 150; the process was at 99% CPU after two minutes, and
-no snapshots had landed yet. The two-position decode replay remains active in
-session `65640`, around step 171/428. This prefix-only run can locate the first
-growing hidden-state drift without executing the tied vocabulary projection
-and Argmax. Both are simulator-only; no hardware qualification is implied.
+fixture and the 120-worker candidate image. At poll 400 it reached graph step
+25/425 in Execute phase and had captured layer 0. That boundary matches the
+independent CPU output within `1.1920929e-07` maximum absolute error. The
+two-position decode replay remains active in session `65640`, around step
+187/428. The prefix-only run can locate the first growing hidden-state drift
+without executing the tied vocabulary projection and Argmax. Both are
+simulator-only; no hardware qualification is implied.
 
 ## Q4 block-integer candidate removes layer-2 Q8_0 flip (2026-12-06)
 
