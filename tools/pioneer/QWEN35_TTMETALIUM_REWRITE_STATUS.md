@@ -1,5 +1,26 @@
 # Latest offline checks, 2026-12-06
 
+## Q4 gate/up dispatch isolation (2026-12-06)
+
+The full replay using the earlier down-only dispatch image is still running;
+it is not a test of the current source selection. The original mixed selection
+sent every Q4 projection except the 9,216-input down projection through the
+standard path, changing projections that had matched in the prior candidate.
+The source now selects the Q4 block-integer candidate for Q4 projections
+except the specific 2,560-input by 9,216-row FFN gate/up shape. This retains
+the candidate for the other projections while avoiding the observed gate/up
+near-half quantization crossing. The exception is based on the layer-19
+isolation evidence and is not yet validated over a full replay.
+
+Built a new unprofiled 120-worker TTSim witness with the dense-K/V fixture
+markers and replayed the isolated layer-19 FFN slice using the actual recorded
+attention residual. All 2,560 output values match the verified CPU continuation
+reference; maximum absolute error is `2.38418579e-07`. The five graph steps took
+91.0 simulated seconds at 134.0 KHz. This is simulator instruction throughput,
+not decode tokens/sec; the image is explicitly non-loadable and no Pioneer
+hardware was accessed. The full prompt and warm replay with this narrowed
+dispatch remains to be run after the earlier diagnostic exits.
+
 ## Follow-up: isolate Q4 down-projection accumulation (2026-12-06)
 
 Rebuilt the unprofiled, non-loadable candidate with Q4 down-projection

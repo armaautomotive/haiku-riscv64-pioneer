@@ -88,6 +88,12 @@ class DataflowBlackholeTensixOps {
 		return reinterpret_cast<PioneerQwen35Q4BlockCandidateState*>(
 			static_cast<uintptr_t>(PioneerQwen35Q4BlockCandidateScratchAddress));
 	}
+
+	bool UseQ4Candidate() const
+	{
+		return fProgram && fProgram->type==12
+			&& !(fProgram->inputs==2560 && fProgram->outputRows==9216);
+	}
 #endif
 
 	static volatile uint32_t* Words(uint32_t address)
@@ -311,7 +317,7 @@ public:
 		for (unsigned panel=0;panel<panels;panel++) {
 			const bool loadMetadata=type==14 || !(panel&1);
 #ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
-			const bool q4Candidate=type==12;
+			const bool q4Candidate=UseQ4Candidate();
 #else
 			const bool q4Candidate=false;
 #endif
@@ -388,7 +394,8 @@ public:
 #endif
 		}
 #ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
-		if (type==12 && !FinishQ4Block(weightPage,weightBytes,input.scale[0]))
+		if (UseQ4Candidate()
+			&& !FinishQ4Block(weightPage,weightBytes,input.scale[0]))
 			return false;
 #endif
 		fNextBlock++;
@@ -401,7 +408,7 @@ public:
 			|| bytes!=DataflowOutputPageBytes || fNextBlock!=fProgram->blocks
 			|| !fEmitter.Good()) return false;
 #ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
-		if (fProgram->type!=12) {
+		if (!UseQ4Candidate()) {
 			DataflowTensixSelectReadback(fEmitter,true);
 			if (!fEmitter.Good()) return false;
 		}
@@ -413,7 +420,7 @@ public:
 		bool finite=true;
 		for (unsigned row=0;row<16;row++) {
 #ifdef PIONEER_QWEN35_Q4_BLOCK_INTEGER_CANDIDATE
-			const uint32_t value=fProgram->type==12
+			const uint32_t value=UseQ4Candidate()
 				?FloatBits(Q4CandidateState()->outputAccumulator[row])
 				:Words(TensixOutputReadback)[row];
 #else
