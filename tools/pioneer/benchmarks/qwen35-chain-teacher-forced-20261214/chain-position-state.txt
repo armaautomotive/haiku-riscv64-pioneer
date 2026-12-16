@@ -1,0 +1,10 @@
+chain position-state check: 8 positions, 104 state groups each (layout paired-full-decode-1-state-layout-mirrored.txt)
+  dense layer 3 position 0: tail past slot 0 all zero
+  dense layer 7 position 0: tail past slot 0 all zero
+  dense layer 11 position 0: tail past slot 0 all zero
+  dense layer 15 position 0: tail past slot 0 all zero
+  dense layer 19 position 0: tail past slot 0 all zero
+  dense layer 23 position 0: tail past slot 0 all zero
+  dense layer 27 position 0: tail past slot 0 all zero
+  dense layer 31 position 0: tail past slot 0 all zero
+PASS 8 chained positions: ping-pong slots advanced exactly as the device parity rule, dense KV history and future slots stayed untouched, position-0 exports cross-match; simulator state evidence only, NO HARDWARE, NO THROUGHPUT

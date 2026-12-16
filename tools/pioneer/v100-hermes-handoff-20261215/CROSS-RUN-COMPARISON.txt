@@ -1,0 +1,11 @@
+position 0: chain4 vs chain8tf2 final hidden identical=True; seams identical=32/32
+position 1: chain4 vs chain8tf2 final hidden identical=True; seams identical=32/32
+position 0: hidden max_abs layer 26=3.18083954; layer 31=0.323392868
+position 1: hidden max_abs layer 31=0.206212282; layer 31=0.206212282
+position 2: hidden max_abs layer 30=0.429018021; layer 31=0.350399017
+position 3: hidden max_abs layer 31=0.25566864; layer 31=0.25566864
+position 4: hidden max_abs layer 31=0.273718834; layer 31=0.273718834
+position 5: hidden max_abs layer 31=0.142992854; layer 31=0.142992854
+position 6: hidden max_abs layer 31=0.218978882; layer 31=0.218978882
+position 7: hidden max_abs layer 31=0.184250832; layer 31=0.184250832
+Simulator/CPU artifacts only; NO HARDWARE, NO THROUGHPUT

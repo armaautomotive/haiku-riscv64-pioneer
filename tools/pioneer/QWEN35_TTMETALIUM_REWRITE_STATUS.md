@@ -1,3 +1,13 @@
+# Codex takeover, 2026-12-15
+
+The V100 Hermes run has exited. Its checkpoint, source overlay, simulator
+evidence and offline comparisons are captured in
+[the takeover record](v100-hermes-handoff-20261215/TAKEOVER.md).
+The eight-position teacher-forced run passed state accounting but returned
+**NOT A PASS** for numerical differences. No physical run or throughput has
+been established. Review the overlapping source changes before integrating
+the Hermes overlay.
+
 # Latest offline checks, 2026-12-06
 
 ## Q4 gate/up dispatch isolation (2026-12-06)

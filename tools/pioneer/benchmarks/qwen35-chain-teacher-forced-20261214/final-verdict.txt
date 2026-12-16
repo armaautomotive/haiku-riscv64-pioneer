@@ -1,0 +1,52 @@
+run: /home/jon/pioneer-sim-env/deepchain/run-chain8tf2
+runner tag=chain8tf2 decode-runs=8 (SIMULATOR ONLY; NO HARDWARE; NO THROUGHPUT)
+--- key lines ---
+recorded decode token 261 matches reference
+captured first-position simulator state for 32 layers; worker audit only, NO HARDWARE
+captured chained position-0 simulator state for 32 layers; worker audit only, NO HARDWARE
+exported 32 in-run simulated output-projection seam activations; SIMULATOR ONLY, NO HARDWARE
+DIAGNOSTIC ONLY position 0: 2560/2560 recorded final rows differ; max abs error 0.323392868, max scaled error 0.240807623 at row 480: 0.2600999176502228 versus 0.5009075403213501
+diagnostic acknowledgment after mismatch; teacher-forced token 261; retaining model, fleet and state for position 1
+DIAGNOSTIC ONLY position 1: recorded decode token 1850 differs from reference 89598
+captured chained position-1 simulator state for 32 layers; worker audit only, NO HARDWARE
+exported 32 in-run simulated output-projection seam activations at warm position one; SIMULATOR ONLY, NO HARDWARE
+DIAGNOSTIC ONLY position 1: 2560/2560 recorded final rows differ; max abs error 0.206212282, max scaled error 0.204635322 at row 2: -0.729892373085022 versus -0.9345276951789856
+diagnostic acknowledgment after mismatch; teacher-forced token 89598; retaining model, fleet and state for position 2
+recorded decode token 220 matches reference
+captured chained position-2 simulator state for 32 layers; worker audit only, NO HARDWARE
+exported 32 in-run simulated output-projection seam activations at decode position 2; SIMULATOR ONLY, NO HARDWARE
+DIAGNOSTIC ONLY position 2: 2560/2560 recorded final rows differ; max abs error 0.350399017, max scaled error 0.175681026 at row 0: 1.6441192626953125 versus 1.9945182800292969
+diagnostic acknowledgment after mismatch; teacher-forced token 220; retaining model, fleet and state for position 3
+recorded decode token 97919 matches reference
+captured chained position-3 simulator state for 32 layers; worker audit only, NO HARDWARE
+exported 32 in-run simulated output-projection seam activations at decode position 3; SIMULATOR ONLY, NO HARDWARE
+DIAGNOSTIC ONLY position 3: 2559/2560 recorded final rows differ; max abs error 0.25566864, max scaled error 0.155798316 at row 2391: 1.1344661712646484 versus 0.9786678552627563
+diagnostic acknowledgment after mismatch; teacher-forced token 97919; retaining model, fleet and state for position 4
+recorded decode token 98300 matches reference
+captured chained position-4 simulator state for 32 layers; worker audit only, NO HARDWARE
+exported 32 in-run simulated output-projection seam activations at decode position 4; SIMULATOR ONLY, NO HARDWARE
+DIAGNOSTIC ONLY position 4: 2558/2560 recorded final rows differ; max abs error 0.273718834, max scaled error 0.134553254 at row 2174: 0.303017258644104 versus 0.4375705122947693
+diagnostic acknowledgment after mismatch; teacher-forced token 98300; retaining model, fleet and state for position 5
+recorded decode token 95789 matches reference
+captured chained position-5 simulator state for 32 layers; worker audit only, NO HARDWARE
+exported 32 in-run simulated output-projection seam activations at decode position 5; SIMULATOR ONLY, NO HARDWARE
+DIAGNOSTIC ONLY position 5: 2558/2560 recorded final rows differ; max abs error 0.142992854, max scaled error 0.142992854 at row 1279: -0.3679157495498657 versus -0.5109086036682129
+diagnostic acknowledgment after mismatch; teacher-forced token 95789; retaining model, fleet and state for position 6
+recorded decode token 3709 matches reference
+captured chained position-6 simulator state for 32 layers; worker audit only, NO HARDWARE
+exported 32 in-run simulated output-projection seam activations at decode position 6; SIMULATOR ONLY, NO HARDWARE
+DIAGNOSTIC ONLY position 6: 2558/2560 recorded final rows differ; max abs error 0.218978882, max scaled error 0.125157118 at row 1064: 1.0756452083587646 versus 0.9504880905151367
+diagnostic acknowledgment after mismatch; teacher-forced token 3709; retaining model, fleet and state for position 7
+DIAGNOSTIC ONLY position 7: recorded decode token 97919 differs from reference 42
+captured chained position-7 simulator state for 32 layers; worker audit only, NO HARDWARE
+exported 32 in-run simulated output-projection seam activations at decode position 7; SIMULATOR ONLY, NO HARDWARE
+DIAGNOSTIC ONLY position 7: 2560/2560 recorded final rows differ; max abs error 0.184250832, max scaled error 0.159414351 at row 1830: -0.46364861726760864 versus -0.6230629682540894
+                       'mismatches; NOT A PASS')
+RuntimeError: diagnostic chained decodes completed with numerical mismatches; NOT A PASS
+--- last 6 log lines ---
+    main()
+    ~~~~^^
+  File "/home/jon/haiku-p100a-hermes/tools/pioneer/tests/pioneer_qwen35_ttsim_service_test.py", line 2130, in main
+    raise RuntimeError('diagnostic chained decodes completed with numerical '
+                       'mismatches; NOT A PASS')
+RuntimeError: diagnostic chained decodes completed with numerical mismatches; NOT A PASS

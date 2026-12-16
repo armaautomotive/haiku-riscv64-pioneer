@@ -1,0 +1,32 @@
+!! run.log traceback (first 1200 chars):
+Traceback (most recent call last):
+  File "/home/jon/haiku-p100a-hermes/tools/pioneer/tests/pioneer_qwen35_ttsim_service_test.py", line 2890, in <module>
+    main()
+    ~~~~^^
+  File "/home/jon/haiku-p100a-hermes/tools/pioneer/tests/pioneer_qwen35_ttsim_service_test.py", line 2130, in main
+    raise RuntimeError('diagnostic chained decodes completed with numerical '
+                       'mismatches; NOT A PASS')
+RuntimeError: diagnostic chained decodes completed with numerical mismatches; NOT A PASS
+
+!!
+position 0: DIVERGED bitwise=False max_rel=3.555e+02 at word 1427 finite=True token OK; log_verdict=DIAG flagged
+    state exports: marker=True files={'S': 24, 'D': 24, 'K': 8, 'H': 24, 'C': 24} warm_layer31_snapshot=True seam_marker=True
+position 1: DIVERGED bitwise=False max_rel=3.853e+01 at word 1279 finite=True TOKEN 1850 vs 89598; log_verdict=DIAG flagged
+    state exports: marker=True files={'S': 24, 'D': 24, 'K': 8, 'H': 24, 'C': 24} warm_layer31_snapshot=True seam_marker=True
+position 2: DIVERGED bitwise=False max_rel=4.153e+01 at word 2542 finite=True token OK; log_verdict=DIAG flagged
+    state exports: marker=True files={'S': 24, 'D': 24, 'K': 8, 'H': 24, 'C': 24} warm_layer31_snapshot=True seam_marker=True
+position 3: DIVERGED bitwise=False max_rel=4.184e+01 at word 19 finite=True token OK; log_verdict=DIAG flagged
+    state exports: marker=True files={'S': 24, 'D': 24, 'K': 8, 'H': 24, 'C': 24} warm_layer31_snapshot=True seam_marker=True
+position 4: DIVERGED bitwise=False max_rel=1.650e+02 at word 2088 finite=True token OK; log_verdict=DIAG flagged
+    state exports: marker=True files={'S': 24, 'D': 24, 'K': 8, 'H': 24, 'C': 24} warm_layer31_snapshot=True seam_marker=True
+position 5: DIVERGED bitwise=False max_rel=9.609e+01 at word 2533 finite=True token OK; log_verdict=DIAG flagged
+    state exports: marker=True files={'S': 24, 'D': 24, 'K': 8, 'H': 24, 'C': 24} warm_layer31_snapshot=True seam_marker=True
+position 6: DIVERGED bitwise=False max_rel=2.281e+01 at word 1413 finite=True token OK; log_verdict=DIAG flagged
+    state exports: marker=True files={'S': 24, 'D': 24, 'K': 8, 'H': 24, 'C': 24} warm_layer31_snapshot=True seam_marker=True
+position 7: DIVERGED bitwise=False max_rel=1.358e+04 at word 2120 finite=True TOKEN 97919 vs 42; log_verdict=DIAG flagged
+    state exports: marker=True files={'S': 24, 'D': 24, 'K': 8, 'H': 24, 'C': 24} warm_layer31_snapshot=True seam_marker=True
+AT LEAST ONE POSITION DIVERGED
+log tail:
+  recorded graph: polling attempt 9450, progress=0x51350d5b
+  DIAGNOSTIC ONLY position 7: recorded decode token 97919 differs from reference 42
+  DIAGNOSTIC ONLY position 7: 2560/2560 recorded final rows differ; max abs error 0.184250832, max scaled error 0.159414351 at row 1830: -0.46364861726760864 versus -0.6230629682540894
